@@ -12,8 +12,10 @@ const command = sekaiWorldDefinition.objects.find(o=>o.id==='command-block');
 assert(command && command.action==='command' && command.x > cottage.x+cottage.w, 'command block must be right of cottage');
 const files = sekaiWorldDefinition.objects.find(o=>o.id==='file-library');
 assert.equal(files.y + files.h, sekaiWorldDefinition.floor, 'files portal must rest on ground floor');
-const bookshelf = sekaiWorldDefinition.objects.find(o=>o.id==='library-bookshelf');
-assert(bookshelf && bookshelf.y + bookshelf.h === sekaiWorldDefinition.floor, 'library bookshelf must rest on ground floor');
+assert(!sekaiWorldDefinition.objects.some(o=>o.id==='library-bookshelf'), 'ground-floor bookshelf must be removed');
+const bookshelf = sekaiWorldDefinition.objects.find(o=>o.id==='upper-library-bookshelf');
+const upperFloor = sekaiWorldDefinition.objects.find(o=>o.id==='cottage-upper-floor');
+assert(bookshelf && upperFloor && bookshelf.y + bookshelf.h === upperFloor.y, 'upper library bookshelf must rest on upper floor');
 for (const id of ['cottage-door-left', 'cottage-door-right']) {
   const door = sekaiWorldDefinition.objects.find(o=>o.id===id);
   assert(door && door.frames?.length === 4, `${id} must have 4 animation frames`);

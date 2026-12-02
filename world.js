@@ -220,6 +220,7 @@ export const world = {
               return div().absolute().left(a - left).top(0).w(b - a).h(height).child(image(sekaiAssetPath(o.asset)).size_full());
             }));
           }
+          if (o.asset === "terrain.interior") return scene(o.x,o.y,o.w,o.h).bg("#47323a");
           const timber = o.asset === "terrain.timber";
           if (timber) {
             return scene(o.x,o.y,o.w,o.h).bg("#785044").overflow_hidden()

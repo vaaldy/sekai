@@ -99,8 +99,8 @@ export const world = {
     let moving = false;
     for (const d of doors) {
       const open = Math.abs(d.x + d.w / 2 - this.x) <= 22 && this.y >= d.y && this.y <= d.y + d.h + 6;
-      const target = open ? d.frames.length - 1 : 0;
-      const cur = this.doorState[d.id] ?? 0;
+      const target = open ? 0 : d.frames.length - 1;
+      const cur = this.doorState[d.id] ?? d.frames.length - 1;
       if (cur !== target) {
         this.doorState[d.id] = cur < target ? Math.min(target, cur + 0.5) : Math.max(target, cur - 0.5);
         moving = true;
@@ -207,7 +207,7 @@ export const world = {
         .child(worldPlace(-bgX,172-bgY,640,78).id("forest-atmosphere").opacity(.55).overflow_hidden()
           .child(div().absolute().w(660*scale*z).h(78*scale*z).loop("left",{from:-20*scale*z,to:0,period:16000})
             .child(image(sekaiAssetPath(definition.atmosphere.mist)).size_full())).loop("opacity",{from:.42,to:.8,period:11000}))
-        .children(decorations.map(o=>sprite(o.frames ? o.frames[Math.round(this.doorState?.[o.id] ?? 0)] : o.asset, o.x, o.y, o.w, o.h)))
+        .children(decorations.map(o=>sprite(o.frames ? o.frames[Math.round(this.doorState?.[o.id] ?? o.frames.length - 1)] : o.asset, o.x, o.y, o.w, o.h)))
         .children(terrain.filter(o=>o.x+o.w >= cameraX && o.x <= cameraX+W/z && o.y+o.h >= cameraY && o.y <= cameraY+H/z).map(o => {
           if (o.asset === "terrain.dirt-ground") {
             const [tileWidth] = sekaiAssetCatalog[o.asset].size;

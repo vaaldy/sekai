@@ -37,6 +37,9 @@ export const player = {
       cx.stop_propagation();
       closeOverlay(this.terminalDialog.id);
       this.terminalDialog = null;
+      this.focusAttempts = 3;
+      this.handle.focus();
+      cx.notify();
       return;
     }
     if (this.choosingSpace) { this.spacePickerKey(e, cx); return; }

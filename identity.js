@@ -72,7 +72,7 @@ export const identity = {
       this.lastFocusRequest = request.id;
       if (request.overlaySession === this.terminalDialog?.session) this.terminalDialog = null;
       if (request.changesSession === this.changesDialog?.session) this.changesDialog = null;
-      if (!this.terminalDialog && !this.changesDialog) this.focusAttempts = 1;
+      if (!this.terminalDialog && !this.changesDialog) { this.focusAttempts = 3; this.handle.focus(); }
     }
     if (active && !this.terminalDialog && !this.changesDialog && this.focusAttempts > 0) {
       if (this.handle.is_focused()) this.focusAttempts = 0;

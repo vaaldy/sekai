@@ -81,7 +81,7 @@ export const agentMethods = {
       }
       this.choosingAgent = !this.choosingAgent;
       this.agentIndex = 0;
-      this.keys.clear(); this.focusAttempts = 1;
+      this.keys.clear(); this.focusAttempts = 3; this.handle.focus();
       cx.notify();
       return false;
     }
@@ -92,11 +92,12 @@ export const agentMethods = {
     if (current) {
       closeOverlay(current.id);
       this.terminalDialog = null;
+      setShared("sekai.terminalOverlay", null);
     }
     if (changes) { closeOverlay(changes.id); this.changesDialog = null; }
     if (agent) this.openAgent(agent, cx);
     else if (request.action === "git") { this.openChanges(); cx.notify(); }
-    else { this.focusAttempts = 1; cx.notify(); }
+    else { this.focusAttempts = 3; this.handle.focus(); cx.notify(); }
     return true;
   },
 

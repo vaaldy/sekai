@@ -33,13 +33,11 @@ function skyState(phase) {
   const sunAlt = -Math.cos(p * 2 * Math.PI);
   const daylight = Math.max(0, Math.min(1, (sunAlt + 0.25) / 0.5));
   const twilight = Math.max(0, 1 - Math.abs(sunAlt) / 0.35);
-  const mins = Math.floor(p * 1440);
-  const clock = `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
   const label = p < 0.2 || p >= 0.85 ? "NIGHT" : p < 0.35 ? "DAWN" : p < 0.7 ? "DAY" : "DUSK";
   const dayT = Math.max(0, Math.min(1, (p - 0.22) / 0.56));
   const sunX = 80 + dayT * 480;
   const sunY = 92 - Math.sin(dayT * Math.PI) * 68;
-  return { daylight, twilight, night: 1 - daylight, clock, label, sunX, sunY, sunVisible: p > 0.21 && p < 0.79 };
+  return { daylight, twilight, night: 1 - daylight, label, sunX, sunY, sunVisible: p > 0.21 && p < 0.79 };
 }
 
 const flocks = {
@@ -251,7 +249,6 @@ export const world = {
         .when(sky.night > 0.02, el => el.child(place(0,0,W,H).bg("#0f1838").opacity(sky.night * 0.16)))
         .when(sky.twilight > 0.02, el => el.child(place(0,0,W,H).bg("#ff8b4a").opacity(sky.twilight * 0.09)))
         .child((() => {
-          const timeColor = { DAWN: "#ffd28a", DAY: "#a8e0ff", DUSK: "#ff9e6e", NIGHT: "#c2cff8" }[sky.label] ?? "#e8eaff";
           const plaque = content => div().relative().overflow_hidden().bg("#2c1d1e").border(scale).border_color("#201417")
             .child(div().absolute().inset_0().opacity(0.55).child(image(sekaiAssetPath("terrain.dirt-ground")).size_full()))
             .child(div().absolute().inset_0().bg("#221518").opacity(0.58))
@@ -262,12 +259,7 @@ export const world = {
               .child(div().absolute().right(scale).bottom(scale).w(scale).h(scale).bg("#6b4738"))
               .child(content));
           return place(4,3,312,16).flex().items_center().justify_between().text_size(4.6*scale)
-            .child(plaque(div().flex().items_center().gap(2.5*scale)
-              .child(div().font_bold().text_color("#f5d27a").child("SEKAI"))
-              .child(div().text_color("#8c6a56").child("·"))
-              .child(div().text_color("#f4ead8").child(current?.name ?? "Mountain"))
-              .child(div().text_color("#8c6a56").child("·"))
-              .child(div().font_bold().text_color(timeColor).child(`${sky.clock} ${sky.label}`))))
+            .child(plaque(div().text_color("#f4ead8").child(current?.name ?? "Mountain")))
             .child(plaque(div().text_color("#dfd2be").child("← → move  ↑ jump  X dash  E use  I bag  T time")));
         })())
         .child(this.renderHotbarHUD(place, scale))

@@ -103,11 +103,10 @@ function find(node, id) {
 
 export const world = {
   near() {
-    const candidates = [
-      gates.find(g => Math.abs(g.x - this.x) <= 14 && Math.abs(g.y - this.y) <= 5) ?? null,
-      this.nearAgentNpc?.() ?? null,
-      this.nearChair?.() ?? null,
-    ].filter(Boolean);
+    const npc = this.nearAgentNpc?.() ?? null;
+    const portal = gates.find(g => Math.abs(g.x - this.x) <= 14 && Math.abs(g.y - this.y) <= 5) ?? null;
+    const chair = npc ? null : (this.nearChair?.() ?? null);
+    const candidates = [portal, npc, chair].filter(Boolean);
     if (!candidates.length) return null;
     return candidates.sort((a, b) => Math.abs((a.seatX ?? a.x) - this.x) - Math.abs((b.seatX ?? b.x) - this.x))[0];
   },

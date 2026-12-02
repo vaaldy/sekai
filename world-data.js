@@ -10,6 +10,8 @@ export const sekaiAssetCatalog = {
   "terrain.timber": { path: terrain+"timber.png", size: [32,5], transparent: false, tile: true },
   "terrain.dirt-ground": { path: terrain+"dirt-ground.png", size: [64,14], transparent: false, tile: true },
   "building.cottage": { path: terrain+"cottage.png", size: [244,146], transparent: true },
+  "nature.tree": { path: terrain+"tree-oak.png", size: [48,72], transparent: true },
+  "nature.tree-large": { path: terrain+"tree-oak-large.png", size: [144,168], transparent: true },
   "furniture.workbench": { path: terrain+"workbench.png", size: [37,24], transparent: true },
   "furniture.bookshelf": { path: terrain+"bookshelf.png", size: [24,30], transparent: true },
   "building.railing": { path: terrain+"railing.png", size: [70,17], transparent: true },
@@ -43,12 +45,12 @@ for (const kind of ["swing","pick"]) for (const side of ["left","right"]) for (l
   sekaiAssetCatalog[`fx.${kind}.${side}.${frame}`] = { path: `${terrain}${kind}-${side}-${frame}.png`, size:[24,24], transparent:true };
 }
 
-const ledge = (id,a,b,y,asset="terrain.snow-stone",h=5) => ({id,kind:"platform",asset,x:a,y,w:b-a,h,collision:"one-way"});
+const ledge = (id,a,b,y,asset="terrain.timber",h=5) => ({id,kind:"platform",asset,x:a,y,w:b-a,h,collision:"one-way"});
 const decoration = (id,asset,x,y,w,h) => ({id,kind:"decoration",asset,x,y,w,h,collision:"none"});
 const door = (id,side,x,y) => ({id,kind:"decoration",asset:`building.door.${side}.0`,frames:[0,1,2,3].map(i=>`building.door.${side}.${i}`),x,y,w:9,h:25,collision:"none"});
 const portal = (id,asset,title,action,x,y) => ({id,kind:"portal",asset,title,action,x:x-10,y:y-18,w:20,h:18,collision:"none"});
 export const sekaiWorldDefinition = {
-  version: 1, id: "mountain-village", size: [960,360], viewport: [320,180], spawn: [480,346], floor: 346,
+  version: 1, id: "mountain-village", size: [960,360], viewport: [320,180], spawn: [830,346], floor: 346,
   background: { asset: "background.mountain", dayAsset: "background.mountain-day", parallax: [.5,.38] },
   atmosphere: { mist: "atmosphere.mist" },
   vista: { id:"cottage-balcony", x:755, y:238, w:70, tolerance:5, zoom:.73, target:[650,220] },
@@ -60,6 +62,10 @@ export const sekaiWorldDefinition = {
     ledge("cottage-workshop",550,755,310,"terrain.timber"), ledge("cottage-balcony",690,825,238,"terrain.timber"),
     ledge("east-low",830,886,282), ledge("east-mid",855,913,204), ledge("east-ridge",848,903,169), ledge("east-high",780,815,128), ledge("east-peak-low",700,754,93), ledge("east-peak",608,661,64), ledge("summit",510,564,37),
     ledge("summit-left",442,479,78), ledge("ridge-left",390,428,119), ledge("ridge-center",456,503,159), ledge("ridge-east",505,543,123),
+    decoration("tree-west","nature.tree",30,274,48,72),
+    decoration("tree-central","nature.tree",332,274,48,72),
+    decoration("tree-east","nature.tree",892,274,48,72),
+    decoration("tree-balcony","nature.tree-large",756,178,144,168),
     decoration("cottage-shell","building.cottage",527,200,244,146),
     door("cottage-door-left","left",538,318),
     door("cottage-door-right","right",744,318),

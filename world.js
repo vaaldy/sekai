@@ -221,13 +221,25 @@ export const world = {
             }));
           }
           const timber = o.asset === "terrain.timber";
+          if (timber) {
+            return scene(o.x,o.y,o.w,o.h).bg("#785044").overflow_hidden()
+              .child(div().absolute().left(0).right(0).top(0).h(unit).bg("#d7ac7d"))
+              .child(div().absolute().left(0).right(0).top(unit).h(unit).bg("#b88c68"))
+              .child(div().absolute().left(0).right(0).bottom(0).h(unit).bg("#44383e"))
+              .children(Array.from({ length: Math.ceil(o.w / 16) }, (_, i) =>
+                div().absolute().left((i * 16 + 3) * unit).top(2 * unit).w((i % 2 ? 7 : 10) * unit).h(unit).bg(i % 2 ? "#986c55" : "#a5795d")))
+              .child(div().absolute().left(0).top(unit).w(unit).h(3 * unit).bg("#604037"))
+              .child(div().absolute().left(unit).top(3 * unit).w(unit).h(unit).bg("#604037"))
+              .child(div().absolute().right(0).top(unit).w(unit).h(3 * unit).bg("#503632"))
+              .child(div().absolute().right(unit).top(3 * unit).w(unit).h(unit).bg("#503632"));
+          }
           const row = (y, c) => div().w_full().h(unit).bg(c);
-          return scene(o.x,o.y,o.w,o.h).bg(timber ? "#664753" : "#474760").overflow_hidden().flex().flex_col()
-            .child(row(0, timber ? "#d7ac7d" : "#d0e0eb"))
-            .child(row(1, timber ? "#b88c68" : "#8eb9d2"))
-            .child(row(2, timber ? "#7a5458" : "#686483"))
-            .child(row(3, timber ? "#664753" : "#565570"))
-            .child(div().w_full().flex_1().bg(timber ? "#44383e" : "#37384f"));
+          return scene(o.x,o.y,o.w,o.h).bg("#474760").overflow_hidden().flex().flex_col()
+            .child(row(0, "#d0e0eb"))
+            .child(row(1, "#8eb9d2"))
+            .child(row(2, "#686483"))
+            .child(row(3, "#565570"))
+            .child(div().w_full().flex_1().bg("#37384f"));
         }))
         .children(gates.filter(g => g.x >= cameraX-30 && g.x <= cameraX+W/z+30 && g.y >= cameraY && g.y <= cameraY+H/z+25).map(g => scene(g.x-30,g.y-29,60,29).flex().flex_col().items_center().justify_end()
           .child(div().text_size(5.5*unit).font_bold().text_color(near===g ? "#fff2a9" : "#dceaff").child(g.title))

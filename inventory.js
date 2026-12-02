@@ -306,7 +306,7 @@ export const inventoryMethods = {
     const cols = ui.pane === "equipment" ? 4 : 9;
     const cap = this.paneCapacity(ui.pane);
 
-    if (["escape", "q", "i"].includes(e.key) && !e.is_held) {
+    if (["escape", "q", "i", "e"].includes(e.key) && !e.is_held) {
       cx.stop_propagation();
       this.closeStashUI();
       cx.notify();
@@ -329,11 +329,22 @@ export const inventoryMethods = {
     if (["left", "right", "up", "down", "a", "d", "w", "s"].includes(e.key)) {
       cx.stop_propagation();
       const delta = ["left", "a"].includes(e.key) ? -1 : ["right", "d"].includes(e.key) ? 1 : ["up", "w"].includes(e.key) ? -cols : cols;
-      ui.index = (ui.index + delta + cap) % cap;
+      const nextIndex = ui.index + delta;
+      if (Math.abs(delta) === cols && (nextIndex < 0 || nextIndex >= cap)) {
+        const sections = ui.chestId ? ["equipment", "chest", "backpack", "hotbar"] : ["equipment", "backpack", "hotbar"];
+        const nextPane = sections[sections.indexOf(ui.pane) + (delta < 0 ? -1 : 1)];
+        if (nextPane) {
+          const nextCap = this.paneCapacity(nextPane);
+          ui.index = Math.min(ui.index % cols + (delta < 0 ? Math.floor((nextCap - 1) / 9) * 9 : 0), nextCap - 1);
+          ui.pane = nextPane;
+        }
+      } else {
+        ui.index = (nextIndex + cap) % cap;
+      }
       cx.notify();
       return;
     }
-    if (e.key === "e" && !e.is_held) {
+    if (e.key === "f" && !e.is_held) {
       cx.stop_propagation();
       const ref = this.currentCursorRef();
       this.saveStash(toggleEquipSlot(this.stash, ref));
@@ -414,7 +425,7 @@ export const inventoryMethods = {
     const t = theme();
     const chest = ui.chestId ? this.stash.chests[ui.chestId] : null;
     const modalW = Math.min(W_px - 16, 424);
-    const modalH = Math.min(H_px - 16, chest ? 378 : 276);
+    const modalH = Math.min(H_px - 16, chest ? 395 : 293);
     const cursorRef = this.currentCursorRef();
     const inspected = cursorRef ? resolveRef(this.stash, cursorRef).get() : null;
     const inspectedSpec = inspected ? sekaiItemCatalog[inspected.itemId] : null;
@@ -449,9 +460,8 @@ export const inventoryMethods = {
     return div().id("sekai-stash-modal").absolute().left((W_px - modalW) / 2).top((H_px - modalH) / 2).w(modalW).h(modalH)
       .bg(t.popover ?? "#131b30").border_1().border_color("#7c9bc4").p(12).flex().flex_col().gap(8).text_color("#e8eaff")
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-      .child(div().flex().items_center().justify_between().text_size(13).font_bold()
-        .child(chest ? `STASH · ${chest.label.toUpperCase()}` : "INVENTORY & EQUIPMENT")
-        .child(div().text_size(11).text_color("#9aa8c7").child("TAB PANE · ENTER MOVE · SHIFT+ENTER QUICK · E EQUIP · ESC")))
+      .child(div().text_size(13).font_bold().child(chest ? `STASH · ${chest.label.toUpperCase()}` : "INVENTORY & EQUIPMENT"))
+      .child(div().text_size(11).text_color("#9aa8c7").child("TAB PANE · ENTER MOVE · SHIFT+ENTER QUICK · F EQUIP · E/Q CLOSE"))
       .child(div().flex().items_center().justify_between()
         .child(div().flex().items_center().gap(6)
           .child(div().text_size(11).text_color("#9aa8c7").child("EQUIP"))

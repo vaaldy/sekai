@@ -87,6 +87,22 @@ host2.loadStash();
 assert.equal(host2.stash.hotbar[3].count, 17);
 assert.equal(host2.stash.equipment.weapon.itemId, "gear.summit-blade");
 
+// Navigate from chest to backpack and hotbar, carrying an item across sections.
+const nav = { worldId: "navigation", keys: new Set(), ...inventoryMethods };
+const cx = { stop_propagation() {}, notify() {} };
+nav.openStashUI("cottage-stash");
+nav.stashKeyInput({ key: "enter" }, cx);
+nav.stashKeyInput({ key: "down" }, cx);
+nav.stashKeyInput({ key: "down" }, cx);
+assert.equal(nav.stashUI.pane, "backpack");
+nav.stashKeyInput({ key: "down" }, cx);
+nav.stashKeyInput({ key: "down" }, cx);
+assert.equal(nav.stashUI.pane, "hotbar");
+nav.stashKeyInput({ key: "enter" }, cx);
+assert.equal(nav.stash.hotbar[0].itemId, "gear.feather-charm");
+nav.stashKeyInput({ key: "e" }, cx);
+assert.equal(nav.stashUI, null);
+
 // 6. Negative controls on validateStashState
 const negatives = [
   s => { s.activeHotbar = 9; },

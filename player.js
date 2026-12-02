@@ -19,6 +19,11 @@ export const player = {
   key(e, cx) {
     if (e.keystroke === "ctrl-e" && !e.is_held) {
       cx.stop_propagation();
+      if (this.stashUI) {
+        this.closeStashUI();
+        cx.notify();
+        return;
+      }
       this.bindIdentity(focused(), true);
       this.choosingAgent = !this.choosingAgent;
       this.agentIndex = 0;

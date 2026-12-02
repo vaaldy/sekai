@@ -284,15 +284,21 @@ export const world = {
     return moving;
   },
 
+  viewportSize() {
+    const scale = Math.max(this.size.width / WORLD_W, this.size.height / WORLD_H, Math.min(this.size.width / W, this.size.height / H));
+    return { scale, viewW: this.size.width / scale, viewH: this.size.height / scale };
+  },
+
   // Call once per movement tick, including idle ticks during the transition.
   // Initialize camera to null; this method never schedules timers or activates gates.
   updateCamera(cx) {
+    const { viewW, viewH } = this.viewportSize();
     const v = definition.vista;
     const margin = this.vistaActive ? 5 : 0;
     const reveal = this.x >= v.x-margin && this.x <= v.x+v.w+margin && Math.abs(this.y-v.y) <= v.tolerance+margin && (this.vistaActive || this.ground);
     const zoom = reveal ? v.zoom : 1;
-    const targetX = Math.max(0, Math.min(WORLD_W-W/zoom, (reveal ? v.target[0] : this.x)-W/(2*zoom)));
-    const targetY = Math.max(0, Math.min(WORLD_H-H/zoom, (reveal ? v.target[1] : this.y)-H*0.73/zoom));
+    const targetX = Math.max(0, Math.min(WORLD_W-viewW/zoom, (reveal ? v.target[0] : this.x)-viewW/(2*zoom)));
+    const targetY = Math.max(0, Math.min(WORLD_H-viewH/zoom, (reveal ? v.target[1] : this.y)-viewH*0.73/zoom));
     const target = { x:targetX, y:targetY, zoom };
     if (this.camera && reveal !== Boolean(this.vistaActive)) this.cameraTransitioning = true;
     this.vistaActive = reveal;
@@ -307,21 +313,23 @@ export const world = {
   },
 
   renderWorld() {
-    const scale = Math.min(this.size.width / W, this.size.height / H);
+    const { scale, viewW, viewH } = this.viewportSize();
     const uiZoom = settings().zoom;
     const snap = n => Math.round(n*uiZoom)/uiZoom;
     const place = (x,y,w,h) => {
       const left=snap(x*scale), top=snap(y*scale);
       return div().absolute().left(left).top(top).w(snap((x+w)*scale)-left).h(snap((y+h)*scale)-top);
     };
-    const cameraX = this.camera?.x ?? Math.max(0, Math.min(WORLD_W-W, this.x-W/2));
-    const cameraY = this.camera?.y ?? Math.max(0, Math.min(WORLD_H-H, this.y-H*0.73));
+    const cameraX = this.camera?.x ?? Math.max(0, Math.min(WORLD_W-viewW, this.x-viewW/2));
+    const cameraY = this.camera?.y ?? Math.max(0, Math.min(WORLD_H-viewH, this.y-viewH*0.73));
     const z = this.camera?.zoom ?? 1;
     const worldPlace = (x,y,w,h) => place(x*z,y*z,w*z,h*z);
     const [bgWidth,bgHeight] = sekaiAssetCatalog[definition.background.asset].size;
     const [parallaxX,parallaxY] = definition.background.parallax;
-    const bgX = Math.max(0,Math.min(bgWidth-W/z,cameraX*parallaxX));
-    const bgY = Math.max(0,Math.min(bgHeight-H/z,cameraY*parallaxY));
+    const bgScale = Math.max(1, (viewH / z) / bgHeight);
+    const bgDrawW = bgWidth * bgScale, bgDrawH = bgHeight * bgScale;
+    const bgX = Math.max(0,Math.min(bgDrawW-viewW/z,cameraX*parallaxX));
+    const bgY = Math.max(0,Math.min(bgDrawH-viewH/z,cameraY*parallaxY));
     const unit = scale*z;
     const scene = (x,y,w,h) => worldPlace(x-cameraX,y-cameraY,w,h);
     const plaque = (content, s = scale, teal = false) => div().relative().overflow_hidden().bg(teal ? "#182e33" : "#2c1d1e").border(0.5*s).border_color(teal ? "#11262b" : "#201417")
@@ -342,12 +350,13 @@ export const world = {
     const now = Date.now();
     const sky = skyState(((now - (this.dayStart ?? now)) % DAY_MS) / DAY_MS);
     const skyBirds = computeSkyBirds(sky, now, bgWidth, this.killedBirds)
-      .filter(b => b.x >= bgX - 16 && b.x <= bgX + W / z + 16 && b.y >= bgY - 12 && b.y <= bgY + H / z + 12);
+      .filter(b => b.x >= bgX - 16 && b.x <= bgX + viewW / z + 16 && b.y >= bgY - 12 && b.y <= bgY + viewH / z + 12);
     const cmdWorking = this.findCommandAgent()?.status === "working";
     const current = spaces().find(s => s.active);
     const list = this.choosingAgent ? this.localAgents() : [];
-    const pickerWidth = Math.min(W * scale, 400);
-    const pickerHeight = Math.min(H * scale, 1.25 * (96 + Math.min(Math.max(list.length, 1) * 36, 144)));
+    const pickerWidth = Math.min(viewW * scale, 400);
+    const pickerHeight = Math.min(viewH * scale, 1.25 * (96 + Math.min(Math.max(list.length, 1) * 36, 144)));
+    const hudLeft = this.isLayout ? 46 : 4;
     return div().id("sekai").size_full().flex().items_center().justify_center().bg("#131a32")
       .font_family("PxPlus IBM VGA 8x16")
       .track_focus(this.handle)
@@ -361,18 +370,18 @@ export const world = {
         const width=size.width/zoom, height=size.height/zoom;
         if (Math.abs(this.size.width-width)>.01 || Math.abs(this.size.height-height)>.01) { this.size={width,height}; cx.notify(); }
       })
-      .child(div().relative().w(W*scale).h(H*scale).overflow_hidden()
-        .child(worldPlace(-bgX-2,-bgY-2,bgWidth+4,bgHeight+4).child(image(sekaiAssetPath(definition.background.asset)).size_full()))
+      .child(div().relative().w(viewW*scale).h(viewH*scale).overflow_hidden()
+        .child(worldPlace(-bgX-2,-bgY-2,bgDrawW+4,bgDrawH+4).child(image(sekaiAssetPath(definition.background.asset)).size_full()))
         .when(Boolean(definition.background.dayAsset) && sky.daylight > 0.01, el =>
-          el.child(worldPlace(-bgX-2,-bgY-2,bgWidth+4,bgHeight+4).opacity(sky.daylight).child(image(sekaiAssetPath(definition.background.dayAsset)).size_full())))
-        .when(sky.sunVisible && sky.daylight > 0.05 && sky.sunX >= bgX-20 && sky.sunX <= bgX+W/z+20, el =>
+          el.child(worldPlace(-bgX-2,-bgY-2,bgDrawW+4,bgDrawH+4).opacity(sky.daylight).child(image(sekaiAssetPath(definition.background.dayAsset)).size_full())))
+        .when(sky.sunVisible && sky.daylight > 0.05 && sky.sunX >= bgX-20 && sky.sunX <= bgX+viewW/z+20, el =>
           el.child(worldPlace(sky.sunX-9-bgX,sky.sunY-9-bgY,18,18).opacity(Math.min(1, sky.daylight*1.2))
             .child(div().absolute().left(2*unit).top(0).w(14*unit).h(18*unit).bg("#fff1a8"))
             .child(div().absolute().left(0).top(2*unit).w(18*unit).h(14*unit).bg("#fff1a8"))
             .child(div().absolute().left(3*unit).top(3*unit).w(12*unit).h(12*unit).bg("#fffbe0"))))
-        .when(sky.twilight > 0.02, el => el.child(place(0,0,W,H).bg("#e87d52").opacity(sky.twilight * 0.26)))
+        .when(sky.twilight > 0.02, el => el.child(place(0,0,viewW,viewH).bg("#e87d52").opacity(sky.twilight * 0.26)))
         .when(sky.night > 0.02, el => el.child(div().absolute().inset_0().opacity(sky.night)
-          .children(twinkles.filter(s => s.x >= bgX-3 && s.x <= bgX+W/z+3 && s.y >= bgY-3 && s.y <= bgY+H/z && (s.color !== "#ffe4a9" || (s.x >= bgX+(W/z-W)/2 && s.x < bgX+(W/z+W)/2))).map(s =>
+          .children(twinkles.filter(s => s.x >= bgX-3 && s.x <= bgX+viewW/z+3 && s.y >= bgY-3 && s.y <= bgY+viewH/z && (s.color !== "#ffe4a9" || (s.x >= bgX+(viewW/z-viewW)/2 && s.x < bgX+(viewW/z+viewW)/2))).map(s =>
             worldPlace(s.x-bgX,s.y-bgY,s.size,s.size).id(`sky-star-${s.x}-${s.y}`)
               .when(s.size>2, el => el.child(div().absolute().left((s.size-1)*unit/2).w(unit).h(s.size*unit).bg(s.color)).child(div().absolute().top((s.size-1)*unit/2).w(s.size*unit).h(unit).bg(s.color)))
               .when(s.size===2, el => el.bg(s.color))
@@ -388,7 +397,7 @@ export const world = {
           return scene(566 + t * 9 + Math.sin(t * 6 + i) * 2 - size / 2, 169 - t * 23, size, size)
             .bg("#c9c5c6").opacity(Math.sin(t * Math.PI) * 0.25);
         })))
-        .children(terrain.filter(o=>o.x+o.w >= cameraX && o.x <= cameraX+W/z && o.y+o.h >= cameraY && o.y <= cameraY+H/z).map(o => {
+        .children(terrain.filter(o=>o.x+o.w >= cameraX && o.x <= cameraX+viewW/z && o.y+o.h >= cameraY && o.y <= cameraY+viewH/z).map(o => {
           if (o.asset === "terrain.dirt-ground" || o.asset === "terrain.dirt-deep" || o.asset === "terrain.pond") {
             const [tileWidth] = sekaiAssetCatalog[o.asset].size;
             const first = Math.max(0, Math.floor((cameraX - o.x) / tileWidth));
@@ -426,7 +435,7 @@ export const world = {
           sprite("atmosphere.warm-glow", o.x + o.w/2 - 18, o.y + 13 - 18, 36, 36).opacity(0.2 + sky.night * 0.65)))
         .children(gates.filter(g => g.action === "fireplace" && this.fireplaceOn !== false).map(g =>
           sprite("atmosphere.warm-glow", g.x - 24, g.y - 32, 48, 48).opacity((0.3 + sky.night * 0.55) * (0.92 + 0.08*Math.sin(now/180)))))
-        .children(gates.filter(g => g.x >= cameraX-30 && g.x <= cameraX+W/z+30 && g.y >= cameraY && g.y <= cameraY+H/z+25).map(g => g.action === "fireplace"
+        .children(gates.filter(g => g.x >= cameraX-30 && g.x <= cameraX+viewW/z+30 && g.y >= cameraY && g.y <= cameraY+viewH/z+25).map(g => g.action === "fireplace"
           ? sprite(this.fireplaceOn === false ? "furniture.fireplace-off" : Math.floor(now / 240) % 2 ? "furniture.fireplace-alt" : g.asset, g.x-g.w/2, g.y-g.h, g.w, g.h)
           : scene(g.x-30,g.y-30,60,30).flex().flex_col().items_center().justify_end()
           .child(plaque(div().text_size(3.8*unit).font_bold().text_color(near===g ? "#fff2a9" : "#dceaff").child(g.title), unit))
@@ -438,7 +447,7 @@ export const world = {
               .child(div().id("cmd-pulse-c").absolute().left(9*unit).top(8*unit).w(2*unit).h(2*unit).bg("#b894ff").loop("opacity", { from: 0.1, to: 1, period: 610 }))
               .child(div().id("cmd-pulse-d").absolute().left(7*unit).top(10*unit).w(2*unit).h(2*unit).bg("#67e0d4").loop("opacity", { from: 0.1, to: 1, period: 830 }))
               .child(div().id("cmd-pulse-e").absolute().left(11*unit).top(10*unit).w(2*unit).h(2*unit).bg("#9cf5e8").loop("opacity", { from: 0.1, to: 1, period: 460 }))))))
-        .children((this.agentNpcs ?? []).filter(n => n.x >= cameraX - 24 && n.x <= cameraX + W/z + 24 && n.y >= cameraY - 24 && n.y <= cameraY + H/z + 32).map(n => {
+        .children((this.agentNpcs ?? []).filter(n => n.x >= cameraX - 24 && n.x <= cameraX + viewW/z + 24 && n.y >= cameraY - 24 && n.y <= cameraY + viewH/z + 32).map(n => {
           const label = npcLabelFor(n.agent);
           const statusColor = n.agent?.status === "working" ? "#f5d27a" : n.agent?.status === "idle" ? "#67e0d4" : "#8cabc9";
           return scene(n.x - 30, n.y - 34, 60, 34).flex().flex_col().items_center().justify_end()
@@ -449,7 +458,7 @@ export const world = {
               .child(div().absolute().left(-unit).top(-unit).w(18 * unit).h(26 * unit)
                 .child(image(sekaiAssetPath(`npc.${n.variant}.${n.facing < 0 ? "left" : "right"}.${n.sittingChair ? "sit" : n.frame}`)).size_full())));
         }))
-        .children((this.creatures ?? []).filter(c => c.x >= cameraX - 16 && c.x <= cameraX + W/z + 16 && c.y >= cameraY - 16 && c.y <= cameraY + H/z + 16).map(c =>
+        .children((this.creatures ?? []).filter(c => c.x >= cameraX - 16 && c.x <= cameraX + viewW/z + 16 && c.y >= cameraY - 16 && c.y <= cameraY + viewH/z + 16).map(c =>
           sprite(`wildlife.${c.kind}.${c.facing < 0 ? "left" : "right"}.${c.frame}`, c.x - 6, c.y - 12, 12, 12)))
         .children((this.creaturePuffs ?? []).flatMap(p => {
           const t = Math.max(0, Math.min(1, (now - p.startedAt) / p.duration));
@@ -478,21 +487,21 @@ export const world = {
           const t = Math.max(0, Math.min(1, (now - p.startedAt) / p.duration));
           return scene(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size).bg(p.color).opacity(Math.max(0, 1 - t * 0.85));
         }))
-        .when(sky.night > 0.02, el => el.child(place(0,0,W,H).bg("#0f1838").opacity(sky.night * 0.16)))
-        .when(sky.twilight > 0.02, el => el.child(place(0,0,W,H).bg("#ff8b4a").opacity(sky.twilight * 0.09)))
-        .child(place(4,3,312,12).flex().items_center().justify_between().text_size(3.8*scale)
+        .when(sky.night > 0.02, el => el.child(place(0,0,viewW,viewH).bg("#0f1838").opacity(sky.night * 0.16)))
+        .when(sky.twilight > 0.02, el => el.child(place(0,0,viewW,viewH).bg("#ff8b4a").opacity(sky.twilight * 0.09)))
+        .child(place(hudLeft,3,viewW - hudLeft - 4,12).flex().items_center().justify_between().text_size(3.8*scale)
           .child(plaque(div().text_color("#f4ead8").child(current?.name ?? "Mountain")))
           .child(plaque(div().text_color("#dfd2be").child("← → move  ↑ jump  X dash  E use  I bag  T time"))))
         .child(this.renderHotbarHUD(place, scale))
-        .when(Boolean(near || this.sittingChair || this.message), el => el.child(place(0,131,320,14).flex().justify_center().items_center().text_size(3.8*scale)
+        .when(Boolean(near || this.sittingChair || this.message), el => el.child(place(0,Math.round(viewH*0.78),viewW,14).flex().justify_center().items_center().text_size(3.8*scale)
           .child(plaque(div().font_bold().text_color("#fff0c2")
             .child(near ? (near.agent ? `E · ${npcLabelFor(near.agent)} (${near.agent.status ?? "agent"})` : `E · ${near.title}`) : this.sittingChair ? "E / MOVE · STAND UP" : this.message)))))
-        .when(Boolean(this.stashUI), el => el.child(this.renderStashModal(W*scale, H*scale)))
+        .when(Boolean(this.stashUI), el => el.child(this.renderStashModal(viewW*scale, viewH*scale)))
         .when(Boolean(this.choosingSpace), el => {
           const allSpaces = spaces();
-          const sw = Math.min(W * scale, 380);
-          const sh = Math.min(H * scale, 1.25 * (96 + Math.min(Math.max(allSpaces.length, 1) * 36, 144)));
-          return el.child(div().absolute().left((W*scale-sw)/2).top((H*scale-sh)/2).w(sw).h(sh)
+          const sw = Math.min(viewW * scale, 380);
+          const sh = Math.min(viewH * scale, 1.25 * (96 + Math.min(Math.max(allSpaces.length, 1) * 36, 144)));
+          return el.child(div().absolute().left((viewW*scale-sw)/2).top((viewH*scale-sh)/2).w(sw).h(sh)
             .bg("#17223d").border_1().border_color("#8cabc9").p(12).flex().flex_col().gap(6).text_size(13).text_color("#e8eaff")
             .font_family("PxPlus IBM VGA 8x16")
             .child("WORKSPACES   1–9 OPEN · ↑ ↓ / E · N NEW · ESC BACK")
@@ -505,6 +514,6 @@ export const world = {
               .child(div().id("new-space").cursor_pointer().on_click((_e, cx) => { this.choosingSpace = false; run("space.new"); cx.notify(); }).child("N · NEW SPACE"))
               .child(div().id("close-spaces").cursor_pointer().on_click((_e, cx) => { this.choosingSpace = false; cx.notify(); }).child("ESC · BACK"))));
         })
-        .when(this.choosingAgent, el => el.child(this.renderPicker(div().absolute().left((W*scale-pickerWidth)/2).top((H*scale-pickerHeight)/2).w(pickerWidth).h(pickerHeight), list))));
+        .when(this.choosingAgent, el => el.child(this.renderPicker(div().absolute().left((viewW*scale-pickerWidth)/2).top((viewH*scale-pickerHeight)/2).w(pickerWidth).h(pickerHeight), list))));
   }
 };

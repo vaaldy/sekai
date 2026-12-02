@@ -123,6 +123,10 @@ herdr-app check "$PWD"
 
 The world tests check the asset catalog, object geometry and rejection of invalid definitions. The agent regression test checks both Herdr's normal agent lookup and the model-pane fallback used if that host binding becomes unavailable.
 
+### Versioning and layout sync
+
+Bump the patch version in `mod.json` sequentially (`0.1.0` → `0.1.1` → `0.1.2` → `0.1.110`), include `v<version>` in the commit message (for example `[chore] [world] ... v0.1.1`), and run `./scripts/sync-layout.sh` to validate all tests and sync `mods/sekai/` to [`vaaldy/sekai-layout`](https://github.com/vaaldy/sekai-layout).
+
 ## Direction
 
 The next step is a creative inventory and a validated command console. Rather than modifying the rendering engine for every layout change, a person or an agent should be able to place, move, remove and reuse objects from the same asset catalog. Undo, persistence and independent world saves remain planned features.

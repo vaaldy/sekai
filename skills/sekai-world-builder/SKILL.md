@@ -50,7 +50,7 @@ Deploy updated files to `~/.config/herdr-app/mods/sekai/` (copy assets and impor
 ## Guardrails
 
 - Never export a symbol named `agents` from any module that imports `agents` from `"herdr"`.
-- **Commit & semver convention:** use lowercase subjects `[chore] [world] ...`, `[fix] [world] ...`, or `[feat] [world] ...`; bump `mod.json` semver (`version`) for releases and sync `mods/sekai/` to `vaaldy/sekai-layout` via `./scripts/sync-layout.sh` or `v*.*.*` tags.
+- **Commit & semver convention:** use lowercase subjects `[chore] [world] ...`, `[fix] [world] ...`, or `[feat] [world] ...` with the bumped patch version (`0.1.0` → `0.1.1` → `0.1.2` ...); bump `mod.json` `version` on each change and run `./scripts/sync-layout.sh` to update `vaaldy/sekai-layout`.
 - **Persistence pillar:** Any new stateful feature (e.g. fishing, new items, world toggles, entities) must classify its fields (durable vs transient), serialize and validate them in `persistence.js` / `inventory.js`, save on mutation without racing `loadWorldState()`, use serialized atomic disk writes, and add tests in `tests/persistence.test.mjs` (see `status.md`).
 - Do not modify unrelated Herdr dotfiles, keymaps, or other workspaces unless explicitly asked.
 - Do not commit or push without explicit user instruction.

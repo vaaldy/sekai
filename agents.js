@@ -68,7 +68,7 @@ export const agentMethods = {
     if (!request || request.instanceId !== this.instanceId || request.worldId !== this.worldId || request.expires < Date.now() || request.id === this.lastPortalRequest) return false;
     if (this.isLayout ? (!request.isLayout || selection?.space !== this.worldId) : (!this.pane || request.pane !== this.pane || request.tab !== this.tabId || selection?.tab !== this.tabId || selection?.space !== this.worldId)) return false;
     const current = this.terminalDialog;
-    if (request.fromSession ? current?.session !== request.fromSession || (!this.isLayout && selection.pane !== this.pane && !(selection.pane == null && selection.terminal === current.terminal)) || (this.isLayout && selection.pane == null && selection.terminal !== current?.terminal) : (!this.isLayout && selection.pane !== this.pane) || current) return false;
+    if (request.fromSession ? current?.session !== request.fromSession || (!this.isLayout && selection.pane !== this.pane && !(selection.pane == null && selection.terminal === current.terminal)) : (!this.isLayout && selection.pane !== this.pane) || current) return false;
     const changes = this.changesDialog;
     if (request.fromChangesSession ? changes?.session !== request.fromChangesSession : changes) return false;
     this.lastPortalRequest = request.id;

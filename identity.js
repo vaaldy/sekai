@@ -45,7 +45,9 @@ export const identity = {
     }
     if (active) {
       const context = shared("sekai.worldContext");
-      if (context?.instanceId !== this.instanceId) setShared("sekai.worldContext", { instanceId: this.instanceId, pane: this.pane, tab: this.tabId, worldId: this.worldId });
+      if (context?.instanceId !== this.instanceId || context?.worldId !== this.worldId || context?.isLayout !== Boolean(this.isLayout)) {
+        setShared("sekai.worldContext", { instanceId: this.instanceId, isLayout: Boolean(this.isLayout), pane: this.pane, tab: this.tabId, worldId: this.worldId });
+      }
       if (!this.wasActive) this.focusAttempts = 3;
     }
     if (active && this.pendingCommandCenter && !this.terminalDialog) {

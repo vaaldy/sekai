@@ -65,16 +65,16 @@ export const agentMethods = {
 
   consumePortal(selection, cx) {
     const request = shared("sekai.portalRequest");
-    if (!request || !this.pane || request.instanceId !== this.instanceId || request.pane !== this.pane || request.tab !== this.tabId || request.worldId !== this.worldId || request.expires < Date.now() || request.id === this.lastPortalRequest) return false;
-    if (selection?.tab !== this.tabId || selection.space !== this.worldId) return false;
+    if (!request || request.instanceId !== this.instanceId || request.worldId !== this.worldId || request.expires < Date.now() || request.id === this.lastPortalRequest) return false;
+    if (this.isLayout ? (!request.isLayout || selection?.space !== this.worldId) : (!this.pane || request.pane !== this.pane || request.tab !== this.tabId || selection?.tab !== this.tabId || selection?.space !== this.worldId)) return false;
     const current = this.terminalDialog;
-    if (request.fromSession ? current?.session !== request.fromSession || (selection.pane !== this.pane && !(selection.pane == null && selection.terminal === current.terminal)) : selection.pane !== this.pane || current) return false;
+    if (request.fromSession ? current?.session !== request.fromSession || (!this.isLayout && selection.pane !== this.pane && !(selection.pane == null && selection.terminal === current.terminal)) || (this.isLayout && selection.pane == null && selection.terminal !== current?.terminal) : (!this.isLayout && selection.pane !== this.pane) || current) return false;
     const changes = this.changesDialog;
     if (request.fromChangesSession ? changes?.session !== request.fromChangesSession : changes) return false;
     this.lastPortalRequest = request.id;
     if (request.action === "picker") {
       if (current || changes) {
-        const origin = { instanceId: this.instanceId, pane: this.pane, tab: this.tabId, worldId: this.worldId, fromSession: current?.session ?? null, ...(changes ? { fromChangesSession: changes.session } : {}) };
+        const origin = { instanceId: this.instanceId, isLayout: Boolean(this.isLayout), pane: this.pane, tab: this.tabId, worldId: this.worldId, fromSession: current?.session ?? null, ...(changes ? { fromChangesSession: changes.session } : {}) };
         const count = this.localAgents().length;
         openOverlay({ mod: "sekai", kind: "dialog", width: 400, height: 1.25 * (96 + Math.min(Math.max(count, 1) * 36, 144)), props: { role: "agent-picker", origin } });
         return false;
@@ -128,7 +128,7 @@ export const agentMethods = {
       ] }
     });
     this.terminalDialog = { id: overlay, session, terminal: agent.address };
-    setShared("sekai.terminalOverlay", { ...this.terminalDialog, pane: this.pane, tab: this.tabId, worldId: this.worldId, instanceId: this.instanceId });
+    setShared("sekai.terminalOverlay", { ...this.terminalDialog, isLayout: Boolean(this.isLayout), pane: this.pane, tab: this.tabId, worldId: this.worldId, instanceId: this.instanceId });
     cx.notify();
   },
 

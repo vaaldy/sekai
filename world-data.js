@@ -19,6 +19,9 @@ export const sekaiAssetCatalog = {
   "furniture.bookshelf": { path: terrain+"bookshelf.png", size: [24,30], transparent: true },
   "furniture.plant": { path: terrain+"potted-plant.png", size: [12,18], transparent: true },
   "furniture.map": { path: terrain+"wall-map.png", size: [20,16], transparent: true },
+  "furniture.table": { path: terrain+"table.png", size: [20,12], transparent: true },
+  "furniture.chair.left": { path: terrain+"chair-left.png", size: [10,14], transparent: true },
+  "furniture.chair.right": { path: terrain+"chair-right.png", size: [10,14], transparent: true },
   "furniture.fireplace": { path: terrain+"fireplace.png", size: [30,32], transparent: true },
   "furniture.fireplace-alt": { path: terrain+"fireplace-lit-alt.png", size: [30,32], transparent: true },
   "furniture.fireplace-off": { path: terrain+"fireplace-off.png", size: [30,32], transparent: true },
@@ -54,6 +57,12 @@ for (const side of ["left","right"]) for (let frame=0;frame<4;frame++) {
 for (const period of ["dawn","day","dusk","night"]) for (let frame=0;frame<2;frame++) {
   sekaiAssetCatalog[`wildlife.bird.${period}.${frame}`] = { path: `${terrain}bird-${period}-${frame}.png`, size:[14,10], transparent:true };
 }
+for (const kind of ["bunny","frog","chicken"]) for (const side of ["left","right"]) for (let frame=0;frame<2;frame++) {
+  sekaiAssetCatalog[`wildlife.${kind}.${side}.${frame}`] = { path: `${terrain}${kind}-${side}-${frame}.png`, size:[12,12], transparent:true };
+}
+for (let variant=0;variant<3;variant++) for (const side of ["left","right"]) for (const frame of [0,1,"sit"]) {
+  sekaiAssetCatalog[`npc.${variant}.${side}.${frame}`] = { path: `${terrain}npc-${variant}-${side}-${frame}.png`, size:[16,24], transparent:true };
+}
 for (const kind of ["swing","pick"]) for (const side of ["left","right"]) for (let frame=0;frame<4;frame++) {
   sekaiAssetCatalog[`fx.${kind}.${side}.${frame}`] = { path: `${terrain}${kind}-${side}-${frame}.png`, size:[24,24], transparent:true };
 }
@@ -86,6 +95,9 @@ export const sekaiWorldDefinition = {
     decoration("upper-library-bookshelf","furniture.bookshelf",550,232,24,30),
     decoration("upper-room-plant","furniture.plant",655,244,12,18),
     decoration("workshop-map","furniture.map",675,269,20,16),
+    decoration("l2-chair-left","furniture.chair.right",707,290,10,14),
+    decoration("l2-table","furniture.table",719,292,20,12),
+    decoration("l2-chair-right","furniture.chair.left",741,290,10,14),
     decoration("armory-wall-display","furniture.armory-wall",688,223,22,18),
     decoration("armory-anvil","furniture.anvil",688,244,22,18),
     decoration("armory-stand","furniture.armor",735,228,22,34),

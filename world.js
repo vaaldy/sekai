@@ -2,6 +2,7 @@ import { div, image } from "gpui-kit";
 import { focused, layout, openOverlay, run, setShared, settings, spaces } from "herdr";
 
 import { sekaiAssetCatalog, sekaiAssetPath, sekaiFrames, sekaiWorldDefinition, validateSekaiWorld } from "./world-data.js";
+import { npcLabelFor } from "./npcs.js";
 
 const definition = validateSekaiWorld(sekaiWorldDefinition);
 export const W = definition.viewport[0];
@@ -11,9 +12,13 @@ export const WORLD_H = definition.size[1];
 export const FLOOR = definition.floor;
 export const DAY_MS = 180000;
 const terrain = definition.objects.filter(o=>o.kind==="platform");
+const pondObj = terrain.find(o => o.id === "pond");
+export const POND = pondObj ? { x: pondObj.x + 10, x2: pondObj.x + 70, y: pondObj.y + 1, w: 60, h: 13, bottom: pondObj.y + 14 } : null;
 const decorations = definition.objects.filter(o=>o.kind==="decoration");
 const doors = decorations.filter(o=>o.frames);
-export const platforms = terrain.map(o=>[o.x,o.x+o.w,o.y]);
+export const platforms = terrain.flatMap(o => o.id === "pond"
+  ? [[o.x, o.x + 10, o.y], [o.x + 70, o.x + o.w, o.y]]
+  : [[o.x, o.x + o.w, o.y]]);
 const gates = definition.objects.filter(o=>o.kind==="portal").map(o=>({...o,x:o.x+o.w/2,y:o.y+o.h}));
 const skyline = [[-35,210],[20,170],[66,156],[95,130],[111,137],[158,160],[187,145],[224,111],[253,101],[290,49],[326,18],[339,40],[353,50],[381,90],[399,96],[422,141],[468,157],[490,126],[516,104],[526,119],[546,131],[569,155],[610,171],[670,216]];
 function skyHeight(x) {
@@ -46,6 +51,20 @@ const flocks = {
   DUSK:  { kind: "dusk",  dir: -1, speed: 12, flapMs: 360, bob: 2,   birds: [[220, 52, 0], [238, 45, 0.5], [240, 60, 1.0]] },
   NIGHT: { kind: "night", dir: -1, speed:  9, flapMs: 440, bob: 2.5, birds: [[390, 46, 0]] },
 };
+const BIRD_RESPAWN_MS = 25000;
+
+function computeSkyBirds(sky, now, bgWidth, killedBirds) {
+  const flock = flocks[sky.label];
+  const span = bgWidth + 40;
+  return flock.birds.map(([x0, y0, ph], i) => {
+    const id = `${flock.kind}-${i}`;
+    if (killedBirds?.[id] > now) return null;
+    const x = (((x0 + flock.dir * (now / 1000) * flock.speed) % span) + span) % span - 20;
+    const y = y0 + Math.sin(now / 700 + ph) * flock.bob;
+    const frame = Math.floor(now / flock.flapMs + ph) % 2;
+    return { id, x, y, asset: `wildlife.bird.${flock.kind}.${frame}` };
+  }).filter(Boolean);
+}
 
 function find(node, id) {
   if (!node || typeof node !== "object") return undefined;
@@ -57,10 +76,34 @@ function find(node, id) {
 }
 
 export const world = {
-  near() { return gates.find(g => Math.abs(g.x - this.x) <= 14 && Math.abs(g.y - this.y) <= 5); },
+  near() {
+    const candidates = [
+      gates.find(g => Math.abs(g.x - this.x) <= 14 && Math.abs(g.y - this.y) <= 5) ?? null,
+      this.nearAgentNpc?.() ?? null,
+      this.nearChair?.() ?? null,
+    ].filter(Boolean);
+    if (!candidates.length) return null;
+    return candidates.sort((a, b) => Math.abs((a.seatX ?? a.x) - this.x) - Math.abs((b.seatX ?? b.x) - this.x))[0];
+  },
 
   activate(gate, cx) {
     this.keys.clear();
+    if (gate?.kind === "chair") {
+      this.sittingChair = gate.id;
+      this.x = gate.seatX;
+      this.y = gate.seatY;
+      this.vy = 0;
+      this.facing = gate.facing;
+      this.pose = "idle";
+      this.ground = true;
+      this.dashTicks = 0;
+      cx.notify();
+      return;
+    }
+    if (gate?.agent) {
+      this.showAgent(gate.agent, cx);
+      return;
+    }
     if (gate.action === "spaces") {
       openOverlay({ mod: "tab-prefix", kind: "dialog", width: 320, props: { mode: "workspace" } });
     } else if (gate.action === "tabs") {
@@ -94,6 +137,84 @@ export const world = {
     const id = openOverlay({ mod: "sekai-changes", kind: "dialog", width: 0.78, height: 0.8, props: { terminal: this.lastAgentTerminal, origin } });
     this.changesDialog = { ...origin, id };
     setShared("sekai.changesOverlay", this.changesDialog);
+  },
+
+  hitBirds(swingDir, px, py, now = Date.now()) {
+    const [bgWidth, bgHeight] = sekaiAssetCatalog[definition.background.asset].size;
+    const [parallaxX, parallaxY] = definition.background.parallax;
+    const z = this.camera?.zoom ?? 1;
+    const cameraX = this.camera?.x ?? Math.max(0, Math.min(WORLD_W - W, px - W / 2));
+    const cameraY = this.camera?.y ?? Math.max(0, Math.min(WORLD_H - H, py - H * 0.73));
+    const bgX = Math.max(0, Math.min(bgWidth - W / z, cameraX * parallaxX));
+    const bgY = Math.max(0, Math.min(bgHeight - H / z, cameraY * parallaxY));
+    const sky = skyState(((now - (this.dayStart ?? now)) % DAY_MS) / DAY_MS);
+    const dir = swingDir < 0 ? -1 : 1;
+    let killed = 0;
+    this.killedBirds ??= {};
+    for (const b of computeSkyBirds(sky, now, bgWidth, this.killedBirds)) {
+      const worldX = b.x - bgX + cameraX + 7;
+      const worldY = b.y - bgY + cameraY + 5;
+      const dx = (worldX - px) * dir;
+      const dy = Math.abs(worldY - (py - 12));
+      if (dx >= -8 && dx <= 28 && dy <= 20) {
+        this.killedBirds[b.id] = now + BIRD_RESPAWN_MS;
+        this.creaturePuffs ??= [];
+        this.creaturePuffs.push({ x: worldX, y: worldY, startedAt: now, duration: 420 });
+        killed++;
+      }
+    }
+    return killed;
+  },
+
+  spawnWaterSplash(x, y, now = Date.now()) {
+    this.waterParticles ??= [];
+    for (let i = 0; i < 7; i++) {
+      const spread = (i - 3) * 0.45 + (Math.random() - 0.5) * 0.4;
+      this.waterParticles.push({
+        kind: "splash",
+        x: x + spread * 2,
+        y: y - 1,
+        vx: spread,
+        vy: -1.6 - Math.random() * 1.6,
+        size: i % 2 === 0 ? 2 : 1.5,
+        color: i % 3 === 0 ? "#ffffff" : i % 2 === 0 ? "#b8f4ff" : "#6fd0f0",
+        startedAt: now,
+        duration: 360 + Math.random() * 160,
+      });
+    }
+  },
+
+  spawnWaterBubble(x, y, now = Date.now()) {
+    this.waterParticles ??= [];
+    this.waterParticles.push({
+      kind: "bubble",
+      x: x + (Math.random() - 0.5) * 6,
+      y: y - 14 - Math.random() * 4,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: -0.65 - Math.random() * 0.45,
+      size: Math.random() < 0.45 ? 2.5 : 1.8,
+      color: Math.random() < 0.5 ? "#e8fbff" : "#9ce8ff",
+      startedAt: now,
+      duration: 650 + Math.random() * 350,
+    });
+  },
+
+  updateWaterParticles(now = Date.now()) {
+    if (!this.waterParticles?.length) return;
+    const dtMs = Math.max(0, Math.min(200, now - (this.lastWaterTick ?? now)));
+    this.lastWaterTick = now;
+    const step = dtMs / 30;
+    const active = [];
+    for (const p of this.waterParticles) {
+      if (now - p.startedAt >= p.duration) continue;
+      if (p.kind === "splash") p.vy += 0.22 * step;
+      else p.x += Math.sin(now / 140 + p.startedAt) * 0.12 * step;
+      p.x += p.vx * step;
+      p.y += p.vy * step;
+      if (p.kind === "bubble" && POND && p.y <= POND.y) continue;
+      active.push(p);
+    }
+    this.waterParticles = active;
   },
 
   updateDoors() {
@@ -168,14 +289,8 @@ export const world = {
     const near = this.near();
     const now = Date.now();
     const sky = skyState(((now - (this.dayStart ?? now)) % DAY_MS) / DAY_MS);
-    const flock = flocks[sky.label];
-    const span = bgWidth + 40;
-    const skyBirds = flock.birds.map(([x0, y0, ph], i) => {
-      const x = (((x0 + flock.dir * (now / 1000) * flock.speed) % span) + span) % span - 20;
-      const y = y0 + Math.sin(now / 700 + ph) * flock.bob;
-      const frame = Math.floor(now / flock.flapMs + ph) % 2;
-      return { id: `${flock.kind}-${i}`, x, y, asset: `wildlife.bird.${flock.kind}.${frame}` };
-    }).filter(b => b.x >= bgX - 16 && b.x <= bgX + W / z + 16 && b.y >= bgY - 12 && b.y <= bgY + H / z + 12);
+    const skyBirds = computeSkyBirds(sky, now, bgWidth, this.killedBirds)
+      .filter(b => b.x >= bgX - 16 && b.x <= bgX + W / z + 16 && b.y >= bgY - 12 && b.y <= bgY + H / z + 12);
     const cmdWorking = this.findCommandAgent()?.status === "working";
     const current = spaces().find(s => s.active);
     const list = this.choosingAgent ? this.localAgents() : [];
@@ -267,22 +382,52 @@ export const world = {
               .child(div().id("cmd-pulse-c").absolute().left(9*unit).top(8*unit).w(2*unit).h(2*unit).bg("#b894ff").loop("opacity", { from: 0.1, to: 1, period: 610 }))
               .child(div().id("cmd-pulse-d").absolute().left(7*unit).top(10*unit).w(2*unit).h(2*unit).bg("#67e0d4").loop("opacity", { from: 0.1, to: 1, period: 830 }))
               .child(div().id("cmd-pulse-e").absolute().left(11*unit).top(10*unit).w(2*unit).h(2*unit).bg("#9cf5e8").loop("opacity", { from: 0.1, to: 1, period: 460 }))))))
+        .children((this.agentNpcs ?? []).filter(n => n.x >= cameraX - 24 && n.x <= cameraX + W/z + 24 && n.y >= cameraY - 24 && n.y <= cameraY + H/z + 32).map(n => {
+          const label = npcLabelFor(n.agent);
+          const statusColor = n.agent?.status === "working" ? "#f5d27a" : n.agent?.status === "idle" ? "#67e0d4" : "#8cabc9";
+          return scene(n.x - 30, n.y - 34, 60, 34).flex().flex_col().items_center().justify_end()
+            .child(plaque(div().flex().items_center().gap(unit)
+              .child(div().w(1.5 * unit).h(1.5 * unit).bg(statusColor))
+              .child(div().text_size(3.8 * unit).font_bold().text_color(near === n ? "#fff2a9" : "#dceaff").child(label)), unit, true))
+            .child(div().relative().w(16 * unit).h(24 * unit).overflow_hidden()
+              .child(div().absolute().left(-unit).top(-unit).w(18 * unit).h(26 * unit)
+                .child(image(sekaiAssetPath(`npc.${n.variant}.${n.facing < 0 ? "left" : "right"}.${n.sittingChair ? "sit" : n.frame}`)).size_full())));
+        }))
+        .children((this.creatures ?? []).filter(c => c.x >= cameraX - 16 && c.x <= cameraX + W/z + 16 && c.y >= cameraY - 16 && c.y <= cameraY + H/z + 16).map(c =>
+          sprite(`wildlife.${c.kind}.${c.facing < 0 ? "left" : "right"}.${c.frame}`, c.x - 6, c.y - 12, 12, 12)))
+        .children((this.creaturePuffs ?? []).flatMap(p => {
+          const t = Math.max(0, Math.min(1, (now - p.startedAt) / p.duration));
+          const fade = Math.max(0, 1 - t);
+          return [[-1, -1], [1, -1], [-1.3, 0.2], [1.3, 0.2], [0, -1.5]].map(([ox, oy]) =>
+            scene(p.x + ox * (2 + t * 8) - 1.5, p.y + oy * (2 + t * 8) - t * 5 - 1.5, 3, 3).bg("#fff6e8").opacity(fade));
+        }))
         .children(this.trail.map((p,i) => sprite(`character.default.dash.${this.facing < 0 ? "left" : "right"}.0`, p.x-8, p.y-24, 16, 24).opacity(0.45-i*0.1)))
-        .child(sprite(`character.default.${this.pose}.${this.facing < 0 ? "left" : "right"}.${Math.floor(this.frame/3)%sekaiFrames[this.pose]}`, this.x-8, this.y-24, 16, 24))
+        .child(sprite(`character.default.${this.pose}.${this.facing < 0 ? "left" : "right"}.${Math.floor(this.frame/3)%sekaiFrames[this.pose]}`, this.x-8, this.y-24+(this.sittingChair ? 2 : 0), 16, 24))
         .when(this.swingTicks > 0, el => {
           const swingSide = (this.swingDir ?? this.facing) < 0 ? "left" : "right";
           const swingFrame = Math.min(3, Math.floor((8 - this.swingTicks) / 2));
           return el.child(sprite(`fx.${this.swingKind ?? "swing"}.${swingSide}.${swingFrame}`, this.x + (swingSide === "right" ? -4 : -20), this.y - 24, 24, 24));
         })
+        .when(Boolean(POND), el => {
+          const shimmerX = POND.x + 4 + ((Math.floor(now / 260) * 11) % Math.max(1, POND.w - 18));
+          return el
+            .child(scene(POND.x, POND.y, POND.w, POND.h).bg("#416f83").opacity(0.36))
+            .child(scene(POND.x, POND.y, POND.w, 1).bg("#9cc9c4").opacity(0.5))
+            .child(scene(shimmerX, POND.y, 10, 1).bg("#e8fbff").opacity(0.65));
+        })
+        .children((this.waterParticles ?? []).map(p => {
+          const t = Math.max(0, Math.min(1, (now - p.startedAt) / p.duration));
+          return scene(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size).bg(p.color).opacity(Math.max(0, 1 - t * 0.85));
+        }))
         .when(sky.night > 0.02, el => el.child(place(0,0,W,H).bg("#0f1838").opacity(sky.night * 0.16)))
         .when(sky.twilight > 0.02, el => el.child(place(0,0,W,H).bg("#ff8b4a").opacity(sky.twilight * 0.09)))
         .child(place(4,3,312,12).flex().items_center().justify_between().text_size(3.8*scale)
           .child(plaque(div().text_color("#f4ead8").child(current?.name ?? "Mountain")))
           .child(plaque(div().text_color("#dfd2be").child("← → move  ↑ jump  X dash  E use  I bag  T time"))))
         .child(this.renderHotbarHUD(place, scale))
-        .when(Boolean(near || this.message), el => el.child(place(0,131,320,14).flex().justify_center().items_center().text_size(3.8*scale)
+        .when(Boolean(near || this.sittingChair || this.message), el => el.child(place(0,131,320,14).flex().justify_center().items_center().text_size(3.8*scale)
           .child(plaque(div().font_bold().text_color("#fff0c2")
-            .child(near ? `E · ${near.title}` : this.message)))))
+            .child(near ? (near.agent ? `E · ${npcLabelFor(near.agent)} (${near.agent.status ?? "agent"})` : `E · ${near.title}`) : this.sittingChair ? "E / MOVE · STAND UP" : this.message)))))
         .when(Boolean(this.stashUI), el => el.child(this.renderStashModal(W*scale, H*scale)))
         .when(this.choosingAgent, el => el.child(this.renderPicker(div().absolute().left((W*scale-pickerWidth)/2).top((H*scale-pickerHeight)/2).w(pickerWidth).h(pickerHeight), list))));
   }

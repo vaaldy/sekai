@@ -1,5 +1,5 @@
 import { focused, closeOverlay, window } from "herdr";
-import { DAY_MS, WORLD_W, FLOOR, platforms } from "./world.js";
+import { DAY_MS, WORLD_W, FLOOR, POND, platforms } from "./world.js";
 
 const controls = new Set(["left", "right", "up", "down", "a", "d", "w", "s", "space", "e", "enter", "x", "shift", "t", "i", "f", "z", "j", "1", "2", "3", "4", "5", "6", "7", "8", "9"]);
 
@@ -63,6 +63,7 @@ export const player = {
     }
     if (e.key === "e" || e.key === "enter") {
       if (!e.is_held) {
+        if (this.sittingChair) { this.sittingChair = null; cx.notify(); return; }
         if (this.near()) this.activate(this.near(), cx);
         else if (e.key === "e") this.trySwing(cx);
       }
@@ -71,6 +72,9 @@ export const player = {
     if (["f", "z", "j"].includes(e.key)) {
       if (!e.is_held) this.trySwing(cx);
       return;
+    }
+    if (this.sittingChair && ["left", "right", "a", "d", "up", "w", "space", "down", "s", "x", "shift"].includes(e.key)) {
+      this.sittingChair = null;
     }
     this.keys.add(e.key);
     if (!e.is_held && ["x", "shift"].includes(e.key) && this.dashes > 0 && !this.dashTicks) {
@@ -104,25 +108,39 @@ export const player = {
     this.swingKind = kind;
     this.swingTicks = 8;
     this.swingDir = this.facing;
+    const now = Date.now();
+    this.hitCreatures?.(this.swingDir, this.x, this.y, now);
+    this.hitBirds?.(this.swingDir, this.x, this.y, now);
     if (!this.running) { this.running = true; this.tick(cx); }
   },
 
   tick(cx) {
     if (this.terminalDialog || this.changesDialog) { this.keys.clear(); this.running = false; return; }
     if (focused()?.pane !== this.inputPane || !this.handle.is_focused() || window()?.visible === false) this.keys.clear();
-    const [dx] = this.direction();
+    const [dx, dy] = this.direction();
     const dashing = this.dashTicks > 0;
+    const inPondX = Boolean(POND && this.x >= POND.x && this.x <= POND.x2);
+    const inWater = Boolean(inPondX && this.y > POND.y + 1);
     if (dashing) {
       this.trail.unshift({ x: this.x, y: this.y });
       this.trail.length = Math.min(4, this.trail.length);
       this.dashTicks--;
       this.vy = this.dashY;
+    } else if (inWater) {
+      this.trail.pop();
+      this.vy = Math.min(1.6, this.vy + 0.14);
+      if (dy < 0) this.vy = Math.max(-3.2, this.vy - 0.55);
+      if (dx) this.facing = Math.sign(dx);
+      this.jumps = 2; this.dashes = 2;
     } else {
       this.trail.pop();
       this.vy += 0.62;
       if (dx) this.facing = Math.sign(dx);
     }
-    this.x = Math.max(8, Math.min(WORLD_W - 8, this.x + (dashing ? this.dashX : dx * 2.7)));
+    const moveSpeed = inWater ? 1.6 : 2.7;
+    let nextX = Math.max(8, Math.min(WORLD_W - 8, this.x + (dashing ? this.dashX : dx * moveSpeed)));
+    if (POND && this.y > POND.y + 1) nextX = Math.max(POND.x + 4, Math.min(POND.x2 - 4, nextX));
+    this.x = nextX;
     const oldY = this.y;
     this.y = Math.max(24, this.y + this.vy);
     if (this.y === 24 && this.vy < 0) { this.vy = 0; this.dashTicks = 0; }
@@ -136,6 +154,11 @@ export const player = {
         if (!this.dashTicks) { this.jumps = 2; this.dashes = 2; }
       }
     }
+    if (POND && this.x >= POND.x && this.x <= POND.x2 && this.y >= POND.bottom) {
+      this.y = POND.bottom; this.vy = 0; this.ground = true;
+      if (this.dashY > 0) this.dashTicks = 0;
+      if (!this.dashTicks) { this.jumps = 2; this.dashes = 2; }
+    }
     if (dashing && !this.dashTicks && !this.ground) this.vy = 0;
     if (this.swingTicks > 0) this.swingTicks--;
     const pose = dashing ? "dash" : !this.ground ? (this.vy < 0 ? "jump" : "fall") : dx ? "run" : "idle";
@@ -143,8 +166,19 @@ export const player = {
     this.pose = pose;
     const movingCamera = this.updateCamera(cx);
     const movingDoors = this.updateDoors();
+    const now = Date.now();
+    const nowInWater = Boolean(POND && this.x >= POND.x && this.x <= POND.x2 && this.y > POND.y + 1);
+    if (nowInWater !== Boolean(this.wasInWater)) this.spawnWaterSplash?.(this.x, POND.y, now);
+    this.wasInWater = nowInWater;
+    if (nowInWater && now >= (this.nextBubbleAt ?? 0)) {
+      this.spawnWaterBubble?.(this.x, this.y, now);
+      this.nextBubbleAt = now + (dx || dy ? 180 : 420);
+    }
+    this.updateWaterParticles?.(now);
+    this.updateCreatures?.(now);
+    this.updateAgentNpcs?.(now);
     cx.notify();
-    if (this.ground && !dx && !this.dashTicks && !this.trail.length && this.pose === "idle" && !movingCamera && !movingDoors && !(this.swingTicks > 0)) this.running = false;
+    if (this.ground && !dx && !this.dashTicks && !this.trail.length && this.pose === "idle" && !movingCamera && !movingDoors && !(this.swingTicks > 0) && !(this.creaturePuffs?.length > 0) && !(this.waterParticles?.length > 0)) this.running = false;
     else cx.timer.after(30, cx => this.tick(cx));
   }
 };

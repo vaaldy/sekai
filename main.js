@@ -6,6 +6,8 @@ import { player } from "./player.js";
 import { agentMethods } from "./agents.js";
 import { identity } from "./identity.js";
 import { inventoryMethods } from "./inventory.js";
+import { creatureMethods } from "./creatures.js";
+import { npcMethods } from "./npcs.js";
 
 export default class Sekai extends View {
   init(_props, cx) {
@@ -30,13 +32,26 @@ export default class Sekai extends View {
     this.pane = props()?.pane;
     this.worldId = props()?.worldId;
     this.loadStash();
+    this.initCreatures();
+    this.initAgentNpcs();
     this.wasActive = false;
     this.dayStart = Date.now() - Math.round(DAY_MS * 0.28);
     if (checking()) return;
+    this.updateAgentNpcs(Date.now());
     // Hidden tabs may not render, so check selection even while the world is hidden.
     cx.timer.every(150, cx => {
       this.syncFocus(cx);
-      if (this.wasActive && !this.terminalDialog && !this.changesDialog && !this.running) cx.notify();
+      if (this.wasActive && !this.terminalDialog && !this.changesDialog && !this.running) {
+        const now = Date.now();
+        if (this.wasInWater && now >= (this.nextBubbleAt ?? 0)) {
+          this.spawnWaterBubble?.(this.x, this.y, now);
+          this.nextBubbleAt = now + 420;
+        }
+        this.updateWaterParticles?.(now);
+        this.updateCreatures(now);
+        this.updateAgentNpcs(now);
+        cx.notify();
+      }
     });
     cx.spawn(async cx => {
       while (true) if (await nextCommand() === "focus" && !this.terminalDialog && !this.changesDialog && this.pane && focused()?.pane === this.pane) { this.handle.focus(); cx.notify(); }
@@ -57,4 +72,4 @@ export default class Sekai extends View {
 }
 
 const { close, ...agentInteractions } = agentMethods;
-Object.assign(Sekai.prototype, world, player, identity, agentInteractions, inventoryMethods);
+Object.assign(Sekai.prototype, world, player, identity, agentInteractions, inventoryMethods, creatureMethods, npcMethods);

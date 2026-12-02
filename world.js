@@ -13,11 +13,37 @@ export const FLOOR = definition.floor;
 export const DAY_MS = 180000;
 const terrain = definition.objects.filter(o=>o.kind==="platform");
 const pondObj = terrain.find(o => o.id === "pond");
-export const POND = pondObj ? { x: pondObj.x + 10, x2: pondObj.x + 70, y: pondObj.y + 1, w: 60, h: 13, bottom: pondObj.y + 14 } : null;
+const POND_BANDS = [
+  [1, 10, 110, "#416f83", 0.30],
+  [5, 11, 109, "#416f83", 0.30],
+  [8, 14, 105, "#416f83", 0.32],
+  [10, 16, 102, "#355d72", 0.34],
+  [12, 56, 61, "#2b5166", 0.36],
+  [15, 59, 57, "#2b5166", 0.38],
+  [18, 61, 54, "#224154", 0.40],
+  [21, 64, 48, "#224154", 0.42],
+];
+export const POND = pondObj ? {
+  x: pondObj.x + 10,
+  x2: pondObj.x + pondObj.w - 10,
+  y: pondObj.y + 1,
+  w: pondObj.w - 20,
+  stepX: pondObj.x + 56,
+  shallowBottom: pondObj.y + 11,
+  deepBottom: pondObj.y + 23,
+  bottomAt: x => {
+    const lx = x - pondObj.x;
+    if (lx < 18) return pondObj.y + Math.round(3 + 8 * Math.sin(((lx - 9) / 9) * Math.PI / 2));
+    if (lx < 54) return pondObj.y + 11;
+    if (lx < 66) return pondObj.y + Math.round(11 + 12 * (0.5 - 0.5 * Math.cos(((lx - 53) / 13) * Math.PI)));
+    if (lx < 112) return pondObj.y + 23;
+    return pondObj.y + Math.round(3 + 17 * Math.sin(((120 - lx) / 8) * Math.PI / 2));
+  },
+} : null;
 const decorations = definition.objects.filter(o=>o.kind==="decoration");
 const doors = decorations.filter(o=>o.frames);
 export const platforms = terrain.flatMap(o => o.id === "pond"
-  ? [[o.x, o.x + 10, o.y], [o.x + 70, o.x + o.w, o.y]]
+  ? [[o.x, o.x + 10, o.y], [o.x + o.w - 10, o.x + o.w, o.y]]
   : [[o.x, o.x + o.w, o.y]]);
 const gates = definition.objects.filter(o=>o.kind==="portal").map(o=>({...o,x:o.x+o.w/2,y:o.y+o.h}));
 const skyline = [[-35,210],[20,170],[66,156],[95,130],[111,137],[158,160],[187,145],[224,111],[253,101],[290,49],[326,18],[339,40],[353,50],[381,90],[399,96],[422,141],[468,157],[490,126],[516,104],[526,119],[546,131],[569,155],[610,171],[670,216]];
@@ -411,9 +437,12 @@ export const world = {
         .when(Boolean(POND), el => {
           const shimmerX = POND.x + 4 + ((Math.floor(now / 260) * 11) % Math.max(1, POND.w - 18));
           return el
-            .child(scene(POND.x, POND.y, POND.w, POND.h).bg("#416f83").opacity(0.36))
-            .child(scene(POND.x, POND.y, POND.w, 1).bg("#9cc9c4").opacity(0.5))
-            .child(scene(shimmerX, POND.y, 10, 1).bg("#e8fbff").opacity(0.65));
+            .children(POND_BANDS.map(([oy, ox, w, color, opacity], i) => {
+              const nextY = POND_BANDS[i + 1]?.[0] ?? 24;
+              return scene(pondObj.x + ox, pondObj.y + oy, w, nextY - oy).bg(color).opacity(opacity);
+            }))
+            .child(scene(POND.x, POND.y, POND.w, 1).bg("#9cc9c4").opacity(0.48))
+            .child(scene(shimmerX, POND.y, 12, 1).bg("#e8fbff").opacity(0.65));
         })
         .children((this.waterParticles ?? []).map(p => {
           const t = Math.max(0, Math.min(1, (now - p.startedAt) / p.duration));

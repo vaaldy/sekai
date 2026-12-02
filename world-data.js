@@ -11,7 +11,7 @@ export const sekaiAssetCatalog = {
   "terrain.interior": { path: terrain+"interior-floor.png", size: [32,1], transparent: false, tile: true },
   "terrain.dirt-ground": { path: terrain+"dirt-ground.png", size: [64,14], transparent: false, tile: true },
   "terrain.dirt-deep": { path: terrain+"dirt-deep.png", size: [320,34], transparent: false, tile: true },
-  "terrain.pond": { path: terrain+"pond.png", size: [80,34], transparent: false, tile: true },
+  "terrain.pond": { path: terrain+"pond.png", size: [130,34], transparent: false, tile: true },
   "building.cottage": { path: terrain+"cottage.png", size: [244,186], transparent: true },
   "nature.tree": { path: terrain+"tree-oak.png", size: [48,72], transparent: true },
   "nature.tree-large": { path: terrain+"tree-oak-large.png", size: [144,168], transparent: true },
@@ -77,7 +77,7 @@ export const sekaiWorldDefinition = {
   atmosphere: { mist: "atmosphere.mist" },
   vista: { id:"cottage-balcony", x:755, y:262, w:70, tolerance:5, zoom:.73, target:[650,220] },
   objects: [
-    ledge("ground",0,390,346,"terrain.dirt-deep",34), ledge("pond",390,470,346,"terrain.pond",34), ledge("ground-east",470,960,346,"terrain.dirt-deep",34), ledge("central-low",445,505,310), ledge("central-left",384,437,277), ledge("cottage-approach",498,524,290),
+    ledge("ground",0,190,346,"terrain.dirt-deep",34), ledge("pond",190,320,346,"terrain.pond",34), ledge("ground-east",320,960,346,"terrain.dirt-deep",34), ledge("central-low",445,505,310), ledge("central-left",384,437,277), ledge("cottage-approach",498,524,290),
     ledge("central-west",332,397,244), ledge("central-high",459,494,242), ledge("central-west-high",371,432,202), ledge("cottage-roof-left",535,558,202),
     ledge("west-low",236,312,309), ledge("west-gap",168,219,274), ledge("west-mid",258,296,240), ledge("west-high",302,349,202), ledge("west-ridge",225,276,166),
     ledge("west-shelf",136,192,140), ledge("west-peak-low",75,112,105), ledge("west-peak",151,203,72),

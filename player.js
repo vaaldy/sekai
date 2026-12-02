@@ -139,7 +139,10 @@ export const player = {
     }
     const moveSpeed = inWater ? 1.6 : 2.7;
     let nextX = Math.max(8, Math.min(WORLD_W - 8, this.x + (dashing ? this.dashX : dx * moveSpeed)));
-    if (POND && this.y > POND.y + 1) nextX = Math.max(POND.x + 4, Math.min(POND.x2 - 4, nextX));
+    if (POND && this.y > POND.y + 1) {
+      const minBankX = this.y > POND.shallowBottom + 1 ? POND.stepX + 4 : POND.x + 4;
+      nextX = Math.max(minBankX, Math.min(POND.x2 - 4, nextX));
+    }
     this.x = nextX;
     const oldY = this.y;
     this.y = Math.max(24, this.y + this.vy);
@@ -154,8 +157,9 @@ export const player = {
         if (!this.dashTicks) { this.jumps = 2; this.dashes = 2; }
       }
     }
-    if (POND && this.x >= POND.x && this.x <= POND.x2 && this.y >= POND.bottom) {
-      this.y = POND.bottom; this.vy = 0; this.ground = true;
+    const pondBottom = POND?.bottomAt(this.x);
+    if (POND && this.x >= POND.x && this.x <= POND.x2 && this.y >= pondBottom) {
+      this.y = pondBottom; this.vy = 0; this.ground = true;
       if (this.dashY > 0) this.dashTicks = 0;
       if (!this.dashTicks) { this.jumps = 2; this.dashes = 2; }
     }

@@ -68,6 +68,8 @@ export const world = {
     } else if (gate.action === "chest") {
       if (this.stashUI?.chestId === gate.id) this.closeStashUI();
       else this.openStashUI(gate.id, gate.title);
+    } else if (gate.action === "fireplace") {
+      this.fireplaceOn = this.fireplaceOn === false;
     } else if (gate.action === "command") {
       this.openCommandCenter(cx);
     } else if (gate.action === "changes" && this.lastAgentTerminal) {
@@ -149,6 +151,11 @@ export const world = {
     const bgY = Math.max(0,Math.min(bgHeight-H/z,cameraY*parallaxY));
     const unit = scale*z;
     const scene = (x,y,w,h) => worldPlace(x-cameraX,y-cameraY,w,h);
+    const plaque = (content, s = scale, teal = false) => div().relative().overflow_hidden().bg(teal ? "#182e33" : "#2c1d1e").border(0.5*s).border_color(teal ? "#11262b" : "#201417")
+      .child(div().absolute().inset_0().opacity(0.55).child(image(sekaiAssetPath("terrain.dirt-ground")).size_full()))
+      .child(div().absolute().inset_0().bg(teal ? "#153b40" : "#221518").opacity(0.58))
+      .child(div().relative().flex().items_center().gap(s).px(2*s).py(0.5*s).border(0.5*s).border_color(teal ? "#62b9b4" : "#9c7154")
+        .child(content));
     // Clip out GPUI's 0.5px SDF quad border & linear atlas bleed using 1-logical-px padded sprites.
     const clippedSprite = (assetId, pxX, pxY, w, h) => {
       const left = snap(pxX*unit), top = snap(pxY*unit);
@@ -208,8 +215,14 @@ export const world = {
           .child(div().absolute().w(660*scale*z).h(78*scale*z).loop("left",{from:-20*scale*z,to:0,period:16000})
             .child(image(sekaiAssetPath(definition.atmosphere.mist)).size_full())).loop("opacity",{from:.42,to:.8,period:11000}))
         .children(decorations.map(o=>sprite(o.frames ? o.frames[Math.round(this.doorState?.[o.id] ?? o.frames.length - 1)] : o.asset, o.x, o.y, o.w, o.h)))
+        .when(this.fireplaceOn !== false, el => el.children(Array.from({ length: 3 }, (_, i) => {
+          const t = ((now / 3600 + i / 3) % 1);
+          const size = 3 + t * 3;
+          return scene(566 + t * 9 + Math.sin(t * 6 + i) * 2 - size / 2, 169 - t * 23, size, size)
+            .bg("#c9c5c6").opacity(Math.sin(t * Math.PI) * 0.25);
+        })))
         .children(terrain.filter(o=>o.x+o.w >= cameraX && o.x <= cameraX+W/z && o.y+o.h >= cameraY && o.y <= cameraY+H/z).map(o => {
-          if (o.asset === "terrain.dirt-ground") {
+          if (o.asset === "terrain.dirt-ground" || o.asset === "terrain.dirt-deep" || o.asset === "terrain.pond") {
             const [tileWidth] = sekaiAssetCatalog[o.asset].size;
             const first = Math.max(0, Math.floor((cameraX - o.x) / tileWidth));
             const last = Math.min(Math.ceil(o.w / tileWidth), Math.ceil((cameraX + W / z - o.x) / tileWidth));
@@ -242,8 +255,10 @@ export const world = {
             .child(row(3, "#565570"))
             .child(div().w_full().flex_1().bg("#37384f"));
         }))
-        .children(gates.filter(g => g.x >= cameraX-30 && g.x <= cameraX+W/z+30 && g.y >= cameraY && g.y <= cameraY+H/z+25).map(g => scene(g.x-30,g.y-29,60,29).flex().flex_col().items_center().justify_end()
-          .child(div().text_size(5.5*unit).font_bold().text_color(near===g ? "#fff2a9" : "#dceaff").child(g.title))
+        .children(gates.filter(g => g.x >= cameraX-30 && g.x <= cameraX+W/z+30 && g.y >= cameraY && g.y <= cameraY+H/z+25).map(g => g.action === "fireplace"
+          ? sprite(this.fireplaceOn === false ? "furniture.fireplace-off" : Math.floor(now / 240) % 2 ? "furniture.fireplace-alt" : g.asset, g.x-g.w/2, g.y-g.h, g.w, g.h)
+          : scene(g.x-30,g.y-30,60,30).flex().flex_col().items_center().justify_end()
+          .child(plaque(div().text_size(3.8*unit).font_bold().text_color(near===g ? "#fff2a9" : "#dceaff").child(g.title), unit))
           .child(div().relative().w(g.w*unit).h(g.h*unit).overflow_hidden()
             .child(div().absolute().left(-unit).top(-unit).w((g.w+2)*unit).h((g.h+2)*unit).child(image(sekaiAssetPath(g.asset)).size_full()))
             .when(g.action === "command" && cmdWorking, el => el
@@ -261,27 +276,13 @@ export const world = {
         })
         .when(sky.night > 0.02, el => el.child(place(0,0,W,H).bg("#0f1838").opacity(sky.night * 0.16)))
         .when(sky.twilight > 0.02, el => el.child(place(0,0,W,H).bg("#ff8b4a").opacity(sky.twilight * 0.09)))
-        .child((() => {
-          const plaque = content => div().relative().overflow_hidden().bg("#2c1d1e").border(scale).border_color("#201417")
-            .child(div().absolute().inset_0().opacity(0.55).child(image(sekaiAssetPath("terrain.dirt-ground")).size_full()))
-            .child(div().absolute().inset_0().bg("#221518").opacity(0.58))
-            .child(div().relative().flex().items_center().gap(3*scale).px(4*scale).py(1.5*scale).border(scale).border_color("#9c7154")
-              .child(div().absolute().left(scale).top(scale).w(scale).h(scale).bg("#d7ac7d"))
-              .child(div().absolute().right(scale).top(scale).w(scale).h(scale).bg("#d7ac7d"))
-              .child(div().absolute().left(scale).bottom(scale).w(scale).h(scale).bg("#6b4738"))
-              .child(div().absolute().right(scale).bottom(scale).w(scale).h(scale).bg("#6b4738"))
-              .child(content));
-          return place(4,3,312,16).flex().items_center().justify_between().text_size(4.6*scale)
-            .child(plaque(div().text_color("#f4ead8").child(current?.name ?? "Mountain")))
-            .child(plaque(div().text_color("#dfd2be").child("← → move  ↑ jump  X dash  E use  I bag  T time")));
-        })())
+        .child(place(4,3,312,12).flex().items_center().justify_between().text_size(3.8*scale)
+          .child(plaque(div().text_color("#f4ead8").child(current?.name ?? "Mountain")))
+          .child(plaque(div().text_color("#dfd2be").child("← → move  ↑ jump  X dash  E use  I bag  T time"))))
         .child(this.renderHotbarHUD(place, scale))
-        .when(Boolean(near || this.message), el => el.child(place(0,131,320,14).flex().justify_center().items_center().text_size(4.6*scale)
-          .child(div().relative().overflow_hidden().bg("#2c1d1e").border(scale).border_color("#201417")
-            .child(div().absolute().inset_0().opacity(0.5).child(image(sekaiAssetPath("terrain.dirt-ground")).size_full()))
-            .child(div().absolute().inset_0().bg("#221518").opacity(0.62))
-            .child(div().relative().px(5*scale).py(1.5*scale).border(scale).border_color("#c79a72").font_bold().text_color("#fff0c2")
-              .child(near ? `E · ${near.title}` : this.message)))))
+        .when(Boolean(near || this.message), el => el.child(place(0,131,320,14).flex().justify_center().items_center().text_size(3.8*scale)
+          .child(plaque(div().font_bold().text_color("#fff0c2")
+            .child(near ? `E · ${near.title}` : this.message)))))
         .when(Boolean(this.stashUI), el => el.child(this.renderStashModal(W*scale, H*scale)))
         .when(this.choosingAgent, el => el.child(this.renderPicker(div().absolute().left((W*scale-pickerWidth)/2).top((H*scale-pickerHeight)/2).w(pickerWidth).h(pickerHeight), list))));
   }

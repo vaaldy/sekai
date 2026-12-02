@@ -10,6 +10,8 @@ export const sekaiAssetCatalog = {
   "terrain.timber": { path: terrain+"timber.png", size: [32,5], transparent: false, tile: true },
   "terrain.interior": { path: terrain+"interior-floor.png", size: [32,1], transparent: false, tile: true },
   "terrain.dirt-ground": { path: terrain+"dirt-ground.png", size: [64,14], transparent: false, tile: true },
+  "terrain.dirt-deep": { path: terrain+"dirt-deep.png", size: [320,34], transparent: false, tile: true },
+  "terrain.pond": { path: terrain+"pond.png", size: [80,34], transparent: false, tile: true },
   "building.cottage": { path: terrain+"cottage.png", size: [244,186], transparent: true },
   "nature.tree": { path: terrain+"tree-oak.png", size: [48,72], transparent: true },
   "nature.tree-large": { path: terrain+"tree-oak-large.png", size: [144,168], transparent: true },
@@ -18,6 +20,11 @@ export const sekaiAssetCatalog = {
   "furniture.plant": { path: terrain+"potted-plant.png", size: [12,18], transparent: true },
   "furniture.map": { path: terrain+"wall-map.png", size: [20,16], transparent: true },
   "furniture.fireplace": { path: terrain+"fireplace.png", size: [30,32], transparent: true },
+  "furniture.fireplace-alt": { path: terrain+"fireplace-lit-alt.png", size: [30,32], transparent: true },
+  "furniture.fireplace-off": { path: terrain+"fireplace-off.png", size: [30,32], transparent: true },
+  "furniture.armor": { path: terrain+"armor-stand.png", size: [22,34], transparent: true },
+  "furniture.anvil": { path: terrain+"anvil.png", size: [22,18], transparent: true },
+  "furniture.armory-wall": { path: terrain+"armory-wall.png", size: [22,18], transparent: true },
   "building.railing": { path: terrain+"railing.png", size: [70,17], transparent: true },
   "portal.workspaces": { path: terrain+"spaces.png", size: [20,18], transparent: true },
   "portal.agents": { path: terrain+"tabs.png", size: [20,18], transparent: true },
@@ -54,12 +61,12 @@ const decoration = (id,asset,x,y,w,h) => ({id,kind:"decoration",asset,x,y,w,h,co
 const door = (id,side,x,y) => ({id,kind:"decoration",asset:`building.door.${side}.0`,frames:[0,1,2,3].map(i=>`building.door.${side}.${i}`),x,y,w:9,h:25,collision:"none"});
 const portal = (id,asset,title,action,x,y) => ({id,kind:"portal",asset,title,action,x:x-10,y:y-18,w:20,h:18,collision:"none"});
 export const sekaiWorldDefinition = {
-  version: 1, id: "mountain-village", size: [960,360], viewport: [320,180], spawn: [830,346], floor: 346,
+  version: 1, id: "mountain-village", size: [960,380], viewport: [320,180], spawn: [830,346], floor: 346,
   background: { asset: "background.mountain", dayAsset: "background.mountain-day", parallax: [.5,.38] },
   atmosphere: { mist: "atmosphere.mist" },
   vista: { id:"cottage-balcony", x:755, y:262, w:70, tolerance:5, zoom:.73, target:[650,220] },
   objects: [
-    ledge("ground",0,960,346,"terrain.dirt-ground",14), ledge("central-low",445,505,310), ledge("central-left",384,437,277), ledge("cottage-approach",498,524,290),
+    ledge("ground",0,390,346,"terrain.dirt-deep",34), ledge("pond",390,470,346,"terrain.pond",34), ledge("ground-east",470,960,346,"terrain.dirt-deep",34), ledge("central-low",445,505,310), ledge("central-left",384,437,277), ledge("cottage-approach",498,524,290),
     ledge("central-west",332,397,244), ledge("central-high",459,494,242), ledge("central-west-high",371,432,202), ledge("cottage-roof-left",535,558,202),
     ledge("west-low",236,312,309), ledge("west-gap",168,219,274), ledge("west-mid",258,296,240), ledge("west-high",302,349,202), ledge("west-ridge",225,276,166),
     ledge("west-shelf",136,192,140), ledge("west-peak-low",75,112,105), ledge("west-peak",151,203,72),
@@ -77,14 +84,17 @@ export const sekaiWorldDefinition = {
     decoration("upper-library-bookshelf","furniture.bookshelf",550,232,24,30),
     decoration("upper-room-plant","furniture.plant",655,244,12,18),
     decoration("workshop-map","furniture.map",675,269,20,16),
-    decoration("lounge-fireplace","furniture.fireplace",551,272,30,32),
+    decoration("armory-wall-display","furniture.armory-wall",688,223,22,18),
+    decoration("armory-anvil","furniture.anvil",688,244,22,18),
+    decoration("armory-stand","furniture.armor",735,228,22,34),
+    { id:"lounge-fireplace",kind:"portal",asset:"furniture.fireplace",title:"FIREPLACE",action:"fireplace",x:551,y:272,w:30,h:32,collision:"none" },
     decoration("ground-room-plant","furniture.plant",715,328,12,18),
     decoration("balcony-railing","building.railing",755,245,70,17),
     portal("workspace-portal","portal.workspaces","WORKSPACES","spaces",565,346),
     portal("file-library","portal.files","FILES","files",628,346),
     portal("agent-chest","portal.agents","TABS / AGENTS","tabs",690,346),
     portal("cottage-stash","portal.chest","STASH","chest",642,262),
-    portal("git-workshop","portal.git","GIT","changes",690,304),
+    portal("git-workshop","portal.git","GIT","changes",722,262),
     portal("command-block","portal.command","COMMAND","command",800,346),
   ]
 };
@@ -105,7 +115,7 @@ export function validateSekaiWorld(definition, catalog = sekaiAssetCatalog) {
     if (!asset || !asset.path || !Array.isArray(asset.size) || asset.size.length!==2 || !asset.size.every(n=>Number.isFinite(n)&&n>0) || typeof asset.transparent!=="boolean") fail(`asset: ${object.asset}`);
     if (![object.x,object.y,object.w,object.h].every(Number.isFinite) || object.x<0 || object.y<0 || object.w<=0 || object.h<=0 || object.x+object.w>width || object.y+object.h>height) fail(`bounds: ${object.id}`);
     if (object.kind === "platform") { if (object.collision!=="one-way" || !asset.tile) fail(`platform: ${object.id}`); }
-    else if (object.kind === "portal") { if (object.collision!=="none" || !["spaces","tabs","changes","files","command","chest"].includes(object.action) || !object.title) fail(`portal: ${object.id}`); }
+    else if (object.kind === "portal") { if (object.collision!=="none" || !["spaces","tabs","changes","files","command","chest","fireplace"].includes(object.action) || !object.title) fail(`portal: ${object.id}`); }
     else if (object.kind !== "decoration" || object.collision !== "none") fail(`kind or collision: ${object.id}`);
     if (object.frames !== undefined && (!Array.isArray(object.frames) || !object.frames.length || object.frames.some(id=>!catalog[id]))) fail(`frames: ${object.id}`);
   }

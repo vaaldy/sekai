@@ -63,6 +63,12 @@ export const agentMethods = {
     })));
   },
 
+  openPickerDialog() {
+    const origin = { instanceId: this.instanceId, isLayout: Boolean(this.isLayout), pane: this.pane, tab: this.tabId, worldId: this.worldId, fromSession: this.terminalDialog?.session ?? null, ...(this.changesDialog ? { fromChangesSession: this.changesDialog.session } : {}) };
+    const count = this.localAgents().length;
+    openOverlay({ mod: "sekai", kind: "dialog", width: 400, height: 1.25 * (96 + Math.min(Math.max(count, 1) * 36, 144)), props: { role: "agent-picker", origin } });
+  },
+
   consumePortal(selection, cx) {
     const request = shared("sekai.portalRequest");
     if (!request || request.instanceId !== this.instanceId || request.worldId !== this.worldId || request.expires < Date.now() || request.id === this.lastPortalRequest) return false;
@@ -73,16 +79,15 @@ export const agentMethods = {
     if (request.fromChangesSession ? changes?.session !== request.fromChangesSession : changes) return false;
     this.lastPortalRequest = request.id;
     if (request.action === "picker") {
-      if (current || changes) {
-        const origin = { instanceId: this.instanceId, isLayout: Boolean(this.isLayout), pane: this.pane, tab: this.tabId, worldId: this.worldId, fromSession: current?.session ?? null, ...(changes ? { fromChangesSession: changes.session } : {}) };
-        const count = this.localAgents().length;
-        openOverlay({ mod: "sekai", kind: "dialog", width: 400, height: 1.25 * (96 + Math.min(Math.max(count, 1) * 36, 144)), props: { role: "agent-picker", origin } });
+      if (this.isLayout || current || changes) {
+        this.keys.clear();
+        this.focusAttempts = 0;
+        this.openPickerDialog();
         return false;
       }
       this.choosingAgent = !this.choosingAgent;
       this.agentIndex = 0;
       this.keys.clear(); this.focusAttempts = 3; this.handle.focus();
-      cx.timer.after(20, cx => { this.handle.focus(); cx.notify(); });
       cx.notify();
       return false;
     }
@@ -99,9 +104,8 @@ export const agentMethods = {
     if (agent) this.openAgent(agent, cx);
     else if (request.action === "git") { this.openChanges(); cx.notify(); }
     else {
+      // Let the host finish closing the terminal before the world claims focus.
       this.focusAttempts = 3;
-      this.handle.focus();
-      cx.timer.after(20, cx => { this.handle.focus(); cx.notify(); });
       cx.notify();
     }
     return true;
@@ -140,8 +144,16 @@ export const agentMethods = {
   },
 
   close() {
-    if (this.picker && this.pickerAction) {
-      setShared("sekai.portalRequest", { ...this.picker.origin, ...this.pickerAction, id: `${Date.now()}-${Math.random()}`, expires: Date.now() + 2000 });
+    if (this.isLayout) {
+      for (const [dialog, key] of [[this.terminalDialog, "sekai.terminalOverlay"], [this.changesDialog, "sekai.changesOverlay"]]) {
+        if (!dialog) continue;
+        if (shared(key)?.session === dialog.session) setShared(key, null);
+        closeOverlay(dialog.id);
+      }
+    }
+    const action = this.pickerAction ?? (this.picker?.origin.isLayout && !this.picker.origin.fromSession && !this.picker.origin.fromChangesSession ? { action: "return" } : null);
+    if (this.picker && action) {
+      setShared("sekai.portalRequest", { ...this.picker.origin, ...action, id: `${Date.now()}-${Math.random()}`, expires: Date.now() + 2000 });
     }
     if (this.title?.origin?.pane || this.title?.origin?.isLayout) {
       const active = shared("sekai.terminalOverlay");

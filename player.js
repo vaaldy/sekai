@@ -25,7 +25,8 @@ export const player = {
         return;
       }
       this.bindIdentity(focused(), true);
-      this.choosingAgent = !this.choosingAgent;
+      if (this.isLayout) { this.focusAttempts = 0; this.openPickerDialog(); }
+      else this.choosingAgent = !this.choosingAgent;
       this.agentIndex = 0;
       this.keys.clear();
       cx.notify();

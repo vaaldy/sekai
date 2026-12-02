@@ -265,6 +265,7 @@ export const inventoryMethods = {
   saveStash(next) {
     this.stash = validateStashState(next);
     setShared(this.stashKey(), this.stash);
+    this.saveWorldState?.(Date.now(), true);
   },
 
   openStashUI(chestId = null, label = "Cottage Stash") {

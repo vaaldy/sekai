@@ -58,12 +58,12 @@ export const player = {
       return;
     }
     if (e.key === "t") {
-      if (!e.is_held) { this.dayStart -= DAY_MS / 8; cx.notify(); }
+      if (!e.is_held) { this.dayStart -= DAY_MS / 8; this.saveWorldState?.(Date.now()); cx.notify(); }
       return;
     }
     if (e.key === "e" || e.key === "enter") {
       if (!e.is_held) {
-        if (this.sittingChair) { this.sittingChair = null; cx.notify(); return; }
+        if (this.sittingChair) { this.sittingChair = null; this.saveWorldState?.(Date.now()); cx.notify(); return; }
         if (this.near()) this.activate(this.near(), cx);
         else if (e.key === "e") this.trySwing(cx);
       }
@@ -181,6 +181,7 @@ export const player = {
     this.updateWaterParticles?.(now);
     this.updateCreatures?.(now);
     this.updateAgentNpcs?.(now);
+    this.saveWorldState?.(now);
     cx.notify();
     if (this.ground && !dx && !this.dashTicks && !this.trail.length && this.pose === "idle" && !movingCamera && !movingDoors && !(this.swingTicks > 0) && !(this.creaturePuffs?.length > 0) && !(this.waterParticles?.length > 0)) this.running = false;
     else cx.timer.after(30, cx => this.tick(cx));

@@ -50,5 +50,6 @@ Deploy updated files to `~/.config/herdr-app/mods/sekai/` (copy assets and impor
 ## Guardrails
 
 - Never export a symbol named `agents` from any module that imports `agents` from `"herdr"`.
+- **Persistence pillar:** Any new stateful feature (e.g. fishing, new items, world toggles, entities) must classify its fields (durable vs transient), serialize and validate them in `persistence.js` / `inventory.js`, save on mutation without racing `loadWorldState()`, use serialized atomic disk writes, and add tests in `tests/persistence.test.mjs` (see `status.md`).
 - Do not modify unrelated Herdr dotfiles, keymaps, or other workspaces unless explicitly asked.
 - Do not commit or push without explicit user instruction.

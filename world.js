@@ -122,6 +122,7 @@ export const world = {
       this.pose = "idle";
       this.ground = true;
       this.dashTicks = 0;
+      this.saveWorldState?.(Date.now(), true);
       cx.notify();
       return;
     }
@@ -138,6 +139,7 @@ export const world = {
       else this.openStashUI(gate.id, gate.title);
     } else if (gate.action === "fireplace") {
       this.fireplaceOn = this.fireplaceOn === false;
+      this.saveWorldState?.(Date.now(), true);
     } else if (gate.action === "command") {
       this.openCommandCenter(cx);
     } else if (gate.action === "changes" && this.lastAgentTerminal) {

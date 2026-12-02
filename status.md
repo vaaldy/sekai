@@ -29,6 +29,17 @@
 
 - E at the right gate presents a workspace-scoped picker keyed by agent terminal address. E/Enter opens the selected terminal using Herdr's documented native `openOverlay` layout API, with a close control. This first implementation is a floating dialog, not an inline split. The modal dialog does not close on outside clicks. Ctrl-Space retains Herdr's ordinary tab portal in all contexts. Ctrl-E is reserved globally for Sekai by explicit user approval (ordinary terminal Ctrl-E no longer moves the cursor to the end of a line). The companion dotfiles-macos `sekai-bridge` captures the exact world/embedded overlay context and requests the same Sekai agent picker: 1–9 switch agents, q returns to the world. Outside Sekai the bridge is a no-op. The explicit Close button remains available. Live Ctrl-E routing still needs verification. Exact world/instance/pane/tab/session IDs and request expiry guard against stale selections. Plain Escape remains terminal input. Live cross-mod integration requires verification.
 - Verify actual live terminal input, resizing, close/focus restoration, and that the source pane remains in its original tab, including when switching workspaces.
+
+## World-state and feature persistence pillar
+
+Every new Sekai feature (such as fishing, caught-item progression, or world props) must follow this persistence contract in `persistence.js` and `inventory.js`:
+
+1. **Classify every state field** as **durable** (saved per `worldId`, e.g. player position, caught fish, inventory/stash, creatures, NPCs, toggles), **derived**, or **transient** (e.g. `keys`, `trail`, `swingTicks`, `waterParticles`), and define offline-time behavior for any timestamps.
+2. **Versioned serialization & validation**: add new durable fields to `buildWorldStateSnapshot()` / `applyWorldStateSnapshot()` (or `validateStashState()`) with bounds/type validation, defaults, and migration; never trust raw JSON or crash on unknown/malformed entries.
+3. **Load before save**: restore only after `worldId` resolves (`bindIdentity` / `loadWorldState`), reset load/save lifecycle on workspace transitions, and never let early movement, stash edits, or `close()` overwrite an in-flight async disk load.
+4. **Mark durable mutations dirty**: call `saveWorldState()` (and `saveStash()` for items) at every mutation point, including idle simulation ticks, toggles, and `openAgent()`.
+5. **Serialized atomic disk commits**: write per-`worldId` via the serialized temp-file + `rename` queue (`~/.config/herdr-app/sekai-state-<encodeURIComponent(worldId)>.json`) alongside synchronous `shared()` state; preserve and surface corrupt files (`.corrupt-*`) rather than silently overwriting them.
+6. **Test coverage**: extend `tests/persistence.test.mjs` with shared-store reload, delayed disk read vs early save/close, atomic rename, workspace isolation, and malformed/corrupt-file negative controls.
 - Evolve the picker into an in-world village of agent characters and investigate inline side-by-side composition without changing the user's global layout.
 - If native terminal embedding is unavailable, investigate Pi session APIs (including MCP where appropriate) for an in-world dialogue/chat interface. A custom xterm/Ghostty rendering layer is a fallback, not a requirement.
 - Support opening and collapsing the selected agent interaction, preserving session state and returning keyboard focus to the world.

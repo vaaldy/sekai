@@ -12,7 +12,10 @@ export const identity = {
     this.pane = own.pane;
     this.tabId = own.tab;
     this.worldId = all.find(s => s.tabs.some(t => t.id === own.tab))?.id ?? this.worldId;
-    if (this.worldId !== prevWorld && this.loadStash) this.loadStash();
+    if (this.worldId !== prevWorld) {
+      if (this.loadStash) this.loadStash();
+      if (this.loadWorldState) this.loadWorldState();
+    }
   },
 
   syncFocus(cx) {

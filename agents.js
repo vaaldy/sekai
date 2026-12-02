@@ -113,6 +113,7 @@ export const agentMethods = {
       this.terminalDialog = null;
     }
     this.lastAgentTerminal = agent.address;
+    this.saveWorldState?.(Date.now(), true);
     this.choosingAgent = false; this.keys.clear();
     this.pendingCommandCenter = 0;
     this.focusAttempts = 0;

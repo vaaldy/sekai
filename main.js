@@ -8,6 +8,7 @@ import { identity } from "./identity.js";
 import { inventoryMethods } from "./inventory.js";
 import { creatureMethods } from "./creatures.js";
 import { npcMethods } from "./npcs.js";
+import { persistenceMethods } from "./persistence.js";
 
 export default class Sekai extends View {
   init(_props, cx) {
@@ -37,6 +38,8 @@ export default class Sekai extends View {
     this.wasActive = false;
     this.dayStart = Date.now() - Math.round(DAY_MS * 0.28);
     if (checking()) return;
+    this.bindIdentity(focused());
+    this.loadWorldState();
     this.updateAgentNpcs(Date.now());
     // Hidden tabs may not render, so check selection even while the world is hidden.
     cx.timer.every(150, cx => {
@@ -50,6 +53,7 @@ export default class Sekai extends View {
         this.updateWaterParticles?.(now);
         this.updateCreatures(now);
         this.updateAgentNpcs(now);
+        this.saveWorldState?.(now);
         cx.notify();
       }
     });
@@ -68,8 +72,11 @@ export default class Sekai extends View {
     return this.renderWorld();
   }
 
-  close() { agentMethods.close.call(this); }
+  close() {
+    if (!this.picker && !this.title) this.saveWorldState?.(Date.now(), true);
+    agentMethods.close.call(this);
+  }
 }
 
 const { close, ...agentInteractions } = agentMethods;
-Object.assign(Sekai.prototype, world, player, identity, agentInteractions, inventoryMethods, creatureMethods, npcMethods);
+Object.assign(Sekai.prototype, world, player, identity, agentInteractions, inventoryMethods, creatureMethods, npcMethods, persistenceMethods);

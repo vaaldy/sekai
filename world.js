@@ -395,6 +395,10 @@ export const world = {
             .child(row(3, "#565570"))
             .child(div().w_full().flex_1().bg("#37384f"));
         }))
+        .children(decorations.filter(o => o.asset === "terrain.lantern").map(o =>
+          sprite("atmosphere.warm-glow", o.x + o.w/2 - 18, o.y + 13 - 18, 36, 36).opacity(0.2 + sky.night * 0.65)))
+        .children(gates.filter(g => g.action === "fireplace" && this.fireplaceOn !== false).map(g =>
+          sprite("atmosphere.warm-glow", g.x - 24, g.y - 32, 48, 48).opacity((0.3 + sky.night * 0.55) * (0.92 + 0.08*Math.sin(now/180)))))
         .children(gates.filter(g => g.x >= cameraX-30 && g.x <= cameraX+W/z+30 && g.y >= cameraY && g.y <= cameraY+H/z+25).map(g => g.action === "fireplace"
           ? sprite(this.fireplaceOn === false ? "furniture.fireplace-off" : Math.floor(now / 240) % 2 ? "furniture.fireplace-alt" : g.asset, g.x-g.w/2, g.y-g.h, g.w, g.h)
           : scene(g.x-30,g.y-30,60,30).flex().flex_col().items_center().justify_end()

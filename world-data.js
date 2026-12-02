@@ -31,6 +31,7 @@ export const sekaiAssetCatalog = {
   "building.railing": { path: terrain+"railing.png", size: [70,17], transparent: true },
   "terrain.fence": { path: terrain+"platform-fence.png", size: [22,10], transparent: true },
   "terrain.lantern": { path: terrain+"platform-lantern.png", size: [8,18], transparent: true },
+  "atmosphere.warm-glow": { path: terrain+"warm-glow.png", size: [48,48], transparent: true },
   "portal.workspaces": { path: terrain+"spaces.png", size: [20,18], transparent: true },
   "portal.agents": { path: terrain+"tabs.png", size: [20,18], transparent: true },
   "portal.git": { path: terrain+"changes.png", size: [20,18], transparent: true },

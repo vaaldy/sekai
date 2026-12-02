@@ -33,12 +33,13 @@ export const player = {
     }
     if (e.modifiers?.control || e.modifiers?.alt || e.modifiers?.platform) return;
     this.bindIdentity(focused(), true);
-    if (e.key === "escape" && this.terminalDialog && focused()?.pane === this.pane) {
+    if (e.key === "escape" && this.terminalDialog && (this.isLayout || focused()?.pane === this.pane)) {
       cx.stop_propagation();
       closeOverlay(this.terminalDialog.id);
       this.terminalDialog = null;
       return;
     }
+    if (this.choosingSpace) { this.spacePickerKey(e, cx); return; }
     if (this.choosingAgent) { this.pickerKey(e, cx); return; }
     if (this.stashUI) { this.stashKeyInput(e, cx); return; }
     if (!controls.has(e.key)) return;
@@ -116,7 +117,7 @@ export const player = {
 
   tick(cx) {
     if (this.terminalDialog || this.changesDialog) { this.keys.clear(); this.running = false; return; }
-    if (focused()?.pane !== this.inputPane || !this.handle.is_focused() || window()?.visible === false) this.keys.clear();
+    if ((!this.isLayout && focused()?.pane !== this.inputPane) || !this.handle.is_focused() || window()?.visible === false) this.keys.clear();
     const [dx, dy] = this.direction();
     const dashing = this.dashTicks > 0;
     const inPondX = Boolean(POND && this.x >= POND.x && this.x <= POND.x2);

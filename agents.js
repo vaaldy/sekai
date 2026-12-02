@@ -24,11 +24,12 @@ export const agentMethods = {
   openCommandCenter(cx) {
     const origin = focused();
     this.bindIdentity(origin, true);
-    if (!this.pane || origin?.pane !== this.pane || origin.tab !== this.tabId) return;
+    if (!this.isLayout && (!this.pane || origin?.pane !== this.pane || origin.tab !== this.tabId)) return;
     const existing = this.findCommandAgent();
     if (existing) {
       this.pendingCommandCenter = 0;
       this.keys.clear();
+      if (this.isLayout) { this.openAgent(existing, cx); return; }
       setShared("sekai.portalRequest", {
         id: `${Date.now()}-${Math.random()}`,
         instanceId: this.instanceId,
@@ -103,7 +104,7 @@ export const agentMethods = {
     if (!agent || !this.localAgents().some(a => a.address === agent.address)) return;
     const origin = focused();
     this.bindIdentity(origin, true);
-    if (!this.pane || origin?.pane !== this.pane || origin.tab !== this.tabId) return;
+    if (!this.isLayout && (!this.pane || origin?.pane !== this.pane || origin.tab !== this.tabId)) return;
     this.openAgent(agent, cx);
   },
 
@@ -122,7 +123,7 @@ export const agentMethods = {
     const overlay = openOverlay({
       kind: "dialog", modal: true, width: 0.52, height: 0.76,
       layout: { type: "column", children: [
-        { type: "block", size: { px: 34 }, content: { mod: "sekai", props: { role: "terminal-title", label: agent.pane_name || agent.tab_name || agent.title, origin: { pane: this.pane, tab: this.tabId, worldId: this.worldId, instanceId: this.instanceId, overlaySession: session, terminal: agent.address } } } },
+        { type: "block", size: { px: 34 }, content: { mod: "sekai", props: { role: "terminal-title", label: agent.pane_name || agent.tab_name || agent.title, origin: { isLayout: Boolean(this.isLayout), pane: this.pane, tab: this.tabId, worldId: this.worldId, instanceId: this.instanceId, overlaySession: session, terminal: agent.address } } } },
         { type: "block", content: { terminal: agent.address } }
       ] }
     });
@@ -135,7 +136,7 @@ export const agentMethods = {
     if (this.picker && this.pickerAction) {
       setShared("sekai.portalRequest", { ...this.picker.origin, ...this.pickerAction, id: `${Date.now()}-${Math.random()}`, expires: Date.now() + 2000 });
     }
-    if (this.title?.origin?.pane) {
+    if (this.title?.origin?.pane || this.title?.origin?.isLayout) {
       const active = shared("sekai.terminalOverlay");
       if (active?.session !== this.title.origin.overlaySession) return;
       setShared("sekai.terminalOverlay", null);

@@ -4,6 +4,17 @@ import { closeOverlay, focused, panes, setShared, shared, spaces, window } from 
 export const identity = {
   bindIdentity(selection, ownsInput = false) {
     const all = spaces();
+    if (this.isLayout) {
+      const activeSpace = all.find(s => s.active)?.id ?? selection?.space ?? this.worldId;
+      if (!activeSpace) return;
+      const prevWorld = this.worldId;
+      this.worldId = activeSpace;
+      if (this.worldId !== prevWorld) {
+        if (this.loadStash) this.loadStash();
+        if (this.loadWorldState) this.loadWorldState();
+      }
+      return;
+    }
     const tabs = this.worldId ? all.find(s => s.id === this.worldId)?.tabs ?? [] : null;
     const candidates = panes().filter(p => p.mod === "sekai" && (!tabs || tabs.some(t => t.id === p.tab)));
     const own = this.pane ? candidates.find(p => p.pane === this.pane) : ownsInput ? candidates.find(p => p.pane === selection?.pane) : candidates.length === 1 ? candidates[0] : null;
@@ -21,12 +32,14 @@ export const identity = {
   syncFocus(cx) {
     const selection = focused();
     this.bindIdentity(selection);
-    const active = Boolean(this.pane && selection?.pane === this.pane && window()?.visible !== false);
-    if (this.terminalDialog && !active && !(selection?.pane == null && selection?.tab === this.tabId && selection?.terminal === this.terminalDialog.terminal)) {
+    const active = this.isLayout
+      ? Boolean(this.worldId && window()?.visible !== false)
+      : Boolean(this.pane && selection?.pane === this.pane && window()?.visible !== false);
+    if (!this.isLayout && this.terminalDialog && !active && !(selection?.pane == null && selection?.tab === this.tabId && selection?.terminal === this.terminalDialog.terminal)) {
       closeOverlay(this.terminalDialog.id);
       this.terminalDialog = null;
     }
-    if (this.changesDialog && !active) {
+    if (!this.isLayout && this.changesDialog && !active) {
       closeOverlay(this.changesDialog.id);
       this.changesDialog = null;
     }
@@ -53,7 +66,7 @@ export const identity = {
     }
     if (this.consumePortal(selection, cx)) { this.wasActive = false; return; }
     const request = shared("sekai.focusRequest");
-    if (active && request?.pane === this.pane && request.tab === selection.tab && (!request.instanceId || request.instanceId === this.instanceId) && request.expires >= Date.now() && request.id !== this.lastFocusRequest) {
+    if (active && request && (this.isLayout ? request.isLayout : request.pane === this.pane && request.tab === selection.tab) && (!request.instanceId || request.instanceId === this.instanceId) && request.expires >= Date.now() && request.id !== this.lastFocusRequest) {
       this.lastFocusRequest = request.id;
       if (request.overlaySession === this.terminalDialog?.session) this.terminalDialog = null;
       if (request.changesSession === this.changesDialog?.session) this.changesDialog = null;

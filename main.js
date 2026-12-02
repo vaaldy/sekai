@@ -30,6 +30,7 @@ export default class Sekai extends View {
     this.choosingAgent = false; this.agentIndex = 0;
     this.keys = new Set(); this.running = false; this.message = "Click the world to take control";
     this.instanceId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    this.isLayout = props()?.role === "layout";
     this.pane = props()?.pane;
     this.worldId = props()?.worldId;
     this.loadStash();
@@ -41,6 +42,7 @@ export default class Sekai extends View {
     this.bindIdentity(focused());
     this.loadWorldState();
     this.updateAgentNpcs(Date.now());
+    if (this.isLayout) this.handle.focus();
     // Hidden tabs may not render, so check selection even while the world is hidden.
     cx.timer.every(150, cx => {
       this.syncFocus(cx);
@@ -58,7 +60,7 @@ export default class Sekai extends View {
       }
     });
     cx.spawn(async cx => {
-      while (true) if (await nextCommand() === "focus" && !this.terminalDialog && !this.changesDialog && this.pane && focused()?.pane === this.pane) { this.handle.focus(); cx.notify(); }
+      while (true) if (await nextCommand() === "focus" && !this.terminalDialog && !this.changesDialog && (this.isLayout || (this.pane && focused()?.pane === this.pane))) { this.handle.focus(); cx.notify(); }
     });
   }
 

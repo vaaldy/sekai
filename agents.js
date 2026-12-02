@@ -82,6 +82,7 @@ export const agentMethods = {
       this.choosingAgent = !this.choosingAgent;
       this.agentIndex = 0;
       this.keys.clear(); this.focusAttempts = 3; this.handle.focus();
+      cx.timer.after(20, cx => { this.handle.focus(); cx.notify(); });
       cx.notify();
       return false;
     }
@@ -97,7 +98,12 @@ export const agentMethods = {
     if (changes) { closeOverlay(changes.id); this.changesDialog = null; }
     if (agent) this.openAgent(agent, cx);
     else if (request.action === "git") { this.openChanges(); cx.notify(); }
-    else { this.focusAttempts = 3; this.handle.focus(); cx.notify(); }
+    else {
+      this.focusAttempts = 3;
+      this.handle.focus();
+      cx.timer.after(20, cx => { this.handle.focus(); cx.notify(); });
+      cx.notify();
+    }
     return true;
   },
 

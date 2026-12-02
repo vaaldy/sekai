@@ -20,6 +20,10 @@ export default class Sekai extends View {
       this.worldId = this.picker.origin.worldId;
       this.agentIndex = 0;
       this.handle.focus();
+      if (!checking()) {
+        cx.timer.after(0, cx => { this.handle.focus(); cx.notify(); });
+        cx.timer.after(60, cx => { if (!this.handle.is_focused()) { this.handle.focus(); cx.notify(); } });
+      }
       return;
     }
     this.size = { width: 640, height: 360 };

@@ -85,6 +85,7 @@ export const sekaiWorldDefinition = {
     ledge("east-low",830,886,282), ledge("east-mid",855,913,204), ledge("east-ridge",848,903,169), ledge("east-high",780,815,128), ledge("east-peak-low",700,754,93), ledge("east-peak",608,661,64), ledge("summit",510,564,37),
     ledge("summit-left",442,479,78), ledge("ridge-left",390,428,119), ledge("ridge-center",456,503,159), ledge("ridge-east",505,543,123),
     decoration("tree-west","nature.tree",30,274,48,72),
+    decoration("tree-west-large","nature.tree-large",88,178,144,168),
     decoration("tree-central","nature.tree",332,274,48,72),
     decoration("tree-east","nature.tree",892,274,48,72),
     decoration("tree-balcony","nature.tree-large",756,178,144,168),

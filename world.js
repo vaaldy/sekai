@@ -166,13 +166,13 @@ export const world = {
     if (["escape", "q", "e", "enter", "up", "down", "w", "s", "n"].includes(e.key) || /^[1-9]$/.test(e.key)) {
       cx.stop_propagation();
       if (e.key === "escape" || e.key === "q") this.choosingSpace = false;
-      else if (e.key === "n" && !e.is_held) this.selectWorkspace();
+      else if (e.key === "n" && !e.is_held) this.selectWorkspace(cx);
       else if (/^[1-9]$/.test(e.key) && !e.is_held) {
         const s = list[Number(e.key) - 1];
-        if (s) this.selectWorkspace(s);
+        if (s) this.selectWorkspace(cx, s);
       } else if (["e", "enter"].includes(e.key) && !e.is_held && list.length) {
         const s = list[Math.min(this.spaceIndex ?? 0, list.length - 1)];
-        if (s) this.selectWorkspace(s);
+        if (s) this.selectWorkspace(cx, s);
       } else if (["up", "w", "down", "s"].includes(e.key) && list.length) {
         this.spaceIndex = ((this.spaceIndex ?? 0) + list.length + (["up", "w"].includes(e.key) ? -1 : 1)) % list.length;
       }
@@ -506,10 +506,10 @@ export const world = {
             .child(div().flex_1().min_h(0).overflow_y_scrollbar().children(allSpaces.map((s, i) =>
               div().id(`space-${s.id}`).px(8).py(6)
                 .bg(i === Math.min(this.spaceIndex ?? 0, allSpaces.length - 1) ? "#644637" : "#352627").border_1().border_color(i === this.spaceIndex ? "#f5d27a" : "#5e4238").cursor_pointer()
-                .on_click((_e, cx) => { this.selectWorkspace(s); cx.notify(); })
+                .on_click((_e, cx) => { this.selectWorkspace(cx, s); cx.notify(); })
                 .child(`${i < 9 ? `${i+1}  ` : ""}${s.name || s.id}${s.active ? " (active)" : ""}`))))
             .child(div().flex().justify_between()
-              .child(div().id("new-space").cursor_pointer().on_click((_e, cx) => { this.selectWorkspace(); cx.notify(); }).child("N · NEW SPACE"))
+              .child(div().id("new-space").cursor_pointer().on_click((_e, cx) => { this.selectWorkspace(cx); cx.notify(); }).child("N · NEW SPACE"))
               .child(div().id("close-spaces").cursor_pointer().on_click((_e, cx) => { this.choosingSpace = false; cx.notify(); }).child("ESC · BACK"))));
         })
         .when(this.choosingAgent, el => el.child(this.renderPicker(div().absolute().left((viewW*scale-pickerWidth)/2).top((viewH*scale-pickerHeight)/2).w(pickerWidth).h(pickerHeight), list))));

@@ -39,27 +39,45 @@ await run(()=>native,fs.readFileSync('identity.js','utf8'),methods=>{
 const commands=[], transfers=[];
 const destinations=[{id:'a',active:true,tabs:[{id:'ta'}]},{id:'b',tabs:[{id:'tb'}]}];
 await run(()=>native,fs.readFileSync('identity.js','utf8'),methods=>{
- const view={...methods};
- view.selectWorkspace(destinations[1]);
- view.finishWorkspaceTrip({space:'a'});
+ const tasks=[];const cx={timer:{after(ms,callback){assert.equal(ms,0);tasks.push(callback);}},notify(){}};
+ const view={...methods,syncFocus(){this.finishWorkspaceTrip({space:destinations.find(s=>s.active).id});}};
+ view.selectWorkspace(cx,destinations[1]);
+ tasks.shift()(cx);
  assert.equal(commands.length,1); // Wait for Herdr, not the source's still-selected pane.
  destinations[0].active=false; destinations[1].active=true;
- view.finishWorkspaceTrip({space:'b'});view.finishWorkspaceTrip({space:'b'});
+ view.observeFocus(cx);tasks.shift()(cx);view.finishWorkspaceTrip({space:'b'});
  assert.deepEqual(commands.map(([cmd])=>cmd),['space.select','pane.focus']);
  assert.equal(commands[1][1].pane,'pb');assert.equal(transfers[0].tab,'tb');
  let focused=false;
  const destination={...methods,worldId:'b',pane:'pb',tabId:'tb',wasActive:true,handle:{focus(){focused=true;},is_focused:()=>focused},consumePortal:()=>false};
  destination.syncFocus({notify(){}});assert.equal(focused,true);
  destinations[1].tabs.push({id:'pin'});
- view.selectWorkspace(destinations[1]);view.finishWorkspaceTrip({space:'b',pane:'pb'});
+ view.selectWorkspace(cx,destinations[1]);view.finishWorkspaceTrip({space:'b',pane:'pb'});
  assert.equal(commands.at(-1)[1].pane,'pinned');
- view.selectWorkspace();view.finishWorkspaceTrip({space:'b'});
+ view.selectWorkspace(cx);view.finishWorkspaceTrip({space:'b'});
  destinations[1].active=false;destinations.push({id:'c',active:true,tabs:[]});
  view.finishWorkspaceTrip({space:'c'});assert.equal(commands.at(-1)[0],'tab.new');assert.equal(commands.at(-1)[1].props.worldId,'c');
- view.isLayout=true;view.selectWorkspace(destinations[0]);view.finishWorkspaceTrip({space:'c'});
+ view.isLayout=true;view.selectWorkspace(cx,destinations[0]);view.finishWorkspaceTrip({space:'c'});
  assert.equal(commands.at(-1)[0],'space.select');
  return true;
 },{spaces:()=>destinations,panes:()=>[{mod:'sekai',pane:'pa',tab:'ta'},{mod:'sekai',pane:'pb',tab:'tb'},{mod:'sekai-pin-v0-1-8',pane:'pinned',tab:'pin'}],focused:()=>({space:'b',tab:'tb',pane:'pb'}),run:(...cmd)=>commands.push(cmd),shared:key=>key==='sekai.focusRequest'?transfers[0]:null,setShared:(key,request)=>{if(key==='sekai.focusRequest')transfers.push(request);}});
+let requestId='return';
+await run(()=>native,fs.readFileSync('identity.js','utf8'),methods=>{
+ const tasks=[];let owner='terminal';
+ const cx={timer:{after(ms,fn){assert.equal(ms,0);tasks.push(fn);}},notify(){}};
+ const view={...methods,worldId:'w',pane:'p1',tabId:'t',wasActive:true,terminalDialog:{session:'npc'},
+   handle:{is_focused:()=>owner==='world',focus(){owner='world';}},consumePortal(){
+     if(!this.terminalDialog || requestId!=='return')return false;
+     this.terminalDialog=null;this.focusAttempts=3;return true;
+   }};
+ view.observeFocus(cx);view.observeFocus(cx);assert.equal(tasks.length,1);
+ tasks.shift()(cx);assert.equal(owner,'terminal'); // No grab in the turn that closes the overlay.
+ tasks.shift()(cx);assert.equal(owner,'world'); // No 150ms idle tick needed.
+ view.observeFocus(cx);assert.equal(tasks.length,0);
+ requestId='next';view.observeFocus(cx);owner='terminal';view.terminalDialog={session:'new'};
+ tasks.shift()(cx);assert.equal(owner,'terminal');assert.equal(tasks.length,0);
+ return true;
+},{focused:()=>({space:'w',pane:'p1',tab:'t'}),shared:key=>key==='sekai.portalRequest'?{id:requestId}:null});
 if(process.argv[2]==='negative') {
  let rejected=false;try{await check(source.replace('if (typeof herdrAgents === "function")','if (true)'));}catch(e){rejected=true;console.log('known broken unguarded native agents export rejected:',String(e));}assert(rejected);
-}else {await check(source);console.log('native API and corrupted export fallback, remote identity, world/status exclusion and order passed');}
+}else {await check(source);console.log('agent lookup, workspace routing and next-turn focus handoffs passed');}

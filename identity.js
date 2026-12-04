@@ -2,13 +2,31 @@ import { closeOverlay, focused, panes, run, setShared, shared, spaces, window } 
 
 
 export const identity = {
-  selectWorkspace(space) {
+  queueFocusSync(cx) {
+    if (this.focusSyncQueued) return;
+    this.focusSyncQueued = true;
+    cx.timer.after(0, next => {
+      this.focusSyncQueued = false;
+      this.syncFocus(next);
+    });
+  },
+
+  observeFocus(cx) {
+    const s = focused();
+    const signal = JSON.stringify([s?.space, s?.tab, s?.pane, s?.terminal, shared("sekai.portalRequest")?.id, shared("sekai.focusRequest")?.id]);
+    if (signal === this.lastFocusSignal) return;
+    this.lastFocusSignal = signal;
+    this.queueFocusSync(cx);
+  },
+
+  selectWorkspace(cx, space) {
     this.choosingSpace = false;
     if (!this.isLayout) {
       this.workspaceTrip = { target: space?.id, previous: space ? null : spaces().map(s => s.id), expires: Date.now() + 5000 };
     }
     if (space) run("space.select", { id: space.id });
     else run("space.new");
+    this.queueFocusSync(cx);
   },
 
   finishWorkspaceTrip(selection) {
@@ -103,7 +121,11 @@ export const identity = {
         }
       }
     }
-    if (this.consumePortal(selection, cx)) { this.wasActive = false; return; }
+    if (this.consumePortal(selection, cx)) {
+      this.wasActive = false;
+      if (!this.terminalDialog && !this.changesDialog) this.queueFocusSync(cx);
+      return;
+    }
     const request = shared("sekai.focusRequest");
     if (active && request && (this.isLayout ? request.isLayout && request.worldId === this.worldId : request.pane === this.pane && request.tab === selection.tab) && (!request.instanceId || request.instanceId === this.instanceId) && request.expires >= Date.now() && request.id !== this.lastFocusRequest) {
       this.lastFocusRequest = request.id;

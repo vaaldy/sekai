@@ -16,6 +16,7 @@ export const sekaiItemCatalog = {
   "mat.timber":         { name: "Cedar Timber",    kind: "material",  slot: null,     maxStack: 99, asset: "item.timber",  rarity: "common" },
   "mat.snow-stone":     { name: "Snow Stone",      kind: "material",  slot: null,     maxStack: 99, asset: "item.stone",   rarity: "common" },
   "food.star-berry":    { name: "Starlight Berry", kind: "consumable",slot: null,     maxStack: 20, asset: "item.berry",   rarity: "uncommon" },
+  "food.chocolate-raisin": { name: "Chocolate Raisin", kind: "consumable", slot: null, maxStack: 20, asset: "item.chocolate-raisin", rarity: "common" },
 };
 
 const RARITY_COLOR = { common: "#dceaff", uncommon: "#67e0d4", rare: "#82c7ee", epic: "#f5d27a" };

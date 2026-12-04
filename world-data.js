@@ -46,6 +46,7 @@ export const sekaiAssetCatalog = {
   "item.timber": { path: terrain+"item-timber.png", size: [12,12], transparent: true },
   "item.stone": { path: terrain+"item-stone.png", size: [12,12], transparent: true },
   "item.berry": { path: terrain+"item-berry.png", size: [12,12], transparent: true },
+  "item.chocolate-raisin": { path: terrain+"item-chocolate-raisin.png", size: [12,12], transparent: true },
 };
 export const sekaiFrames = { idle: 1, run: 4, jump: 2, fall: 2, dash: 2 };
 for (const [pose,count] of Object.entries(sekaiFrames)) for (const side of ["left","right"]) for (let frame=0;frame<count;frame++) {

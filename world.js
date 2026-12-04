@@ -1,7 +1,7 @@
 import { div, image } from "gpui-kit";
 import { focused, layout, openOverlay, run, setShared, settings, spaces } from "herdr";
 
-import { sekaiAssetCatalog, sekaiAssetPath, sekaiFrames, sekaiWorldDefinition, validateSekaiWorld } from "./world-data.js";
+import { sekaiAssetCatalog, sekaiAssetPath, sekaiFrames, sekaiWorldDefinition, validateSekaiWorld, WEST_EXTENSION } from "./world-data.js";
 import { npcLabelFor } from "./npcs.js";
 
 const definition = validateSekaiWorld(sekaiWorldDefinition);
@@ -13,6 +13,7 @@ export const FLOOR = definition.floor;
 export const DAY_MS = 180000;
 const terrain = definition.objects.filter(o=>o.kind==="platform");
 const pondObj = terrain.find(o => o.id === "pond");
+const pondScale = (pondObj?.w ?? 130) / 130;
 const POND_BANDS = [
   [1, 10, 110, "#416f83", 0.30],
   [5, 11, 109, "#416f83", 0.30],
@@ -24,15 +25,15 @@ const POND_BANDS = [
   [21, 64, 48, "#224154", 0.42],
 ];
 export const POND = pondObj ? {
-  x: pondObj.x + 10,
-  x2: pondObj.x + pondObj.w - 10,
+  x: pondObj.x + 10*pondScale,
+  x2: pondObj.x + pondObj.w - 10*pondScale,
   y: pondObj.y + 1,
-  w: pondObj.w - 20,
-  stepX: pondObj.x + 56,
+  w: pondObj.w - 20*pondScale,
+  stepX: pondObj.x + 56*pondScale,
   shallowBottom: pondObj.y + 11,
   deepBottom: pondObj.y + 23,
   bottomAt: x => {
-    const lx = x - pondObj.x;
+    const lx = (x - pondObj.x) / pondScale;
     if (lx < 18) return pondObj.y + Math.round(3 + 8 * Math.sin(((lx - 9) / 9) * Math.PI / 2));
     if (lx < 54) return pondObj.y + 11;
     if (lx < 66) return pondObj.y + Math.round(11 + 12 * (0.5 - 0.5 * Math.cos(((lx - 53) / 13) * Math.PI)));
@@ -43,7 +44,7 @@ export const POND = pondObj ? {
 const decorations = definition.objects.filter(o=>o.kind==="decoration");
 const doors = decorations.filter(o=>o.frames);
 export const platforms = terrain.flatMap(o => o.id === "pond"
-  ? [[o.x, o.x + 10, o.y], [o.x + o.w - 10, o.x + o.w, o.y]]
+  ? [[o.x, o.x + 10*pondScale, o.y], [o.x + o.w - 10*pondScale, o.x + o.w, o.y]]
   : [[o.x, o.x + o.w, o.y]]);
 const gates = definition.objects.filter(o=>o.kind==="portal").map(o=>({...o,x:o.x+o.w/2,y:o.y+o.h}));
 const skyline = [[-35,210],[20,170],[66,156],[95,130],[111,137],[158,160],[187,145],[224,111],[253,101],[290,49],[326,18],[339,40],[353,50],[381,90],[399,96],[422,141],[468,157],[490,126],[516,104],[526,119],[546,131],[569,155],[610,171],[670,216]];
@@ -390,7 +391,7 @@ export const world = {
         .when(this.fireplaceOn !== false, el => el.children(Array.from({ length: 3 }, (_, i) => {
           const t = ((now / 3600 + i / 3) % 1);
           const size = 3 + t * 3;
-          return scene(566 + t * 9 + Math.sin(t * 6 + i) * 2 - size / 2, 169 - t * 23, size, size)
+          return scene(566 + WEST_EXTENSION + t * 9 + Math.sin(t * 6 + i) * 2 - size / 2, 169 - t * 23, size, size)
             .bg("#c9c5c6").opacity(Math.sin(t * Math.PI) * 0.25);
         })))
         .children(terrain.filter(o=>o.x+o.w >= cameraX && o.x <= cameraX+viewW/z && o.y+o.h >= cameraY && o.y <= cameraY+viewH/z).map(o => {
@@ -482,7 +483,7 @@ export const world = {
           return el
             .children(POND_BANDS.map(([oy, ox, w, color, opacity], i) => {
               const nextY = POND_BANDS[i + 1]?.[0] ?? 24;
-              return scene(pondObj.x + ox, pondObj.y + oy, w, nextY - oy).bg(color).opacity(opacity);
+              return scene(pondObj.x + ox*pondScale, pondObj.y + oy, w*pondScale, nextY - oy).bg(color).opacity(opacity);
             }))
             .child(scene(POND.x, POND.y, POND.w, 1).bg("#9cc9c4").opacity(0.48))
             .child(scene(shimmerX, POND.y, 12, 1).bg("#e8fbff").opacity(0.65));

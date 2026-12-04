@@ -1,13 +1,15 @@
-export const L2_MIN_X = 562;
-export const L2_MAX_X = 742;
+import { WEST_EXTENSION } from "./world-data.js";
+
+export const L2_MIN_X = 562 + WEST_EXTENSION;
+export const L2_MAX_X = 742 + WEST_EXTENSION;
 export const L2_FLOOR_Y = 304;
 export const NPC_VARIANTS = 3;
 export const L2_CHAIRS = [
-  { id: "l2-chair-left", kind: "chair", title: "SIT", seatX: 712, seatY: 304, facing: 1 },
-  { id: "l2-chair-right", kind: "chair", title: "SIT", seatX: 746, seatY: 304, facing: -1 },
+  { id: "l2-chair-left", kind: "chair", title: "SIT", seatX: 712 + WEST_EXTENSION, seatY: 304, facing: 1 },
+  { id: "l2-chair-right", kind: "chair", title: "SIT", seatX: 746 + WEST_EXTENSION, seatY: 304, facing: -1 },
 ];
 
-const SPAWN_SLOTS = [605, 638, 668, 718, 738, 566];
+const SPAWN_SLOTS = [605, 638, 668, 718, 738, 566].map(x => x + WEST_EXTENSION);
 const NPC_SPEED = 0.35;
 const randRange = (min, max, rng) => min + rng() * (max - min);
 

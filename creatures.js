@@ -1,3 +1,5 @@
+import { WEST_EXTENSION } from "./world-data.js";
+
 export const CREATURE_KINDS = ["bunny", "frog", "chicken"];
 export const MIN_CREATURES = 3;
 export const MAX_CREATURES = 5;
@@ -8,14 +10,14 @@ export const REPLENISH_MIN_MS = 10000;
 export const REPLENISH_MAX_MS = 18000;
 export const PUFF_DURATION_MS = 420;
 
-// Outdoor ground meadows (outside cottage 527..771) and low outdoor ledges.
+// Outdoor ground meadows and low outdoor ledges.
 export const CREATURE_SPANS = [
   { minX: 28, maxX: 515, floorY: 346, weight: 4 },
   { minX: 780, maxX: 932, floorY: 346, weight: 3 },
   { minX: 244, maxX: 304, floorY: 309, weight: 1 },
   { minX: 453, maxX: 497, floorY: 310, weight: 1 },
   { minX: 838, maxX: 878, floorY: 282, weight: 1 },
-];
+].map((span, i) => ({ ...span, minX: span.minX + (i === 0 ? 0 : WEST_EXTENSION), maxX: span.maxX + WEST_EXTENSION }));
 
 const SPECIES = {
   bunny:   { speed: 0.95, hopVy: -2.6, hopChance: 0.85, idleMs: [1200, 2800], moveMs: [600, 1200] },

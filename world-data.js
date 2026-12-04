@@ -11,8 +11,11 @@ export const sekaiAssetCatalog = {
   "terrain.interior": { path: terrain+"interior-floor.png", size: [32,1], transparent: false, tile: true },
   "terrain.dirt-ground": { path: terrain+"dirt-ground.png", size: [64,14], transparent: false, tile: true },
   "terrain.dirt-deep": { path: terrain+"dirt-deep.png", size: [320,34], transparent: false, tile: true },
-  "terrain.pond": { path: terrain+"pond.png", size: [130,34], transparent: false, tile: true },
+  "terrain.pond": { path: terrain+"pond.png", size: [260,34], transparent: false, tile: true },
   "building.cottage": { path: terrain+"cottage.png", size: [244,186], transparent: true },
+  "building.fishing-shelter": { path: terrain+"fishing-shelter.png", size: [76,44], transparent: true },
+  "furniture.fishing-bench": { path: terrain+"fishing-bench.png", size: [28,16], transparent: true },
+  "portal.fishing-barrel": { path: terrain+"fishing-barrel.png", size: [20,18], transparent: true },
   "nature.tree": { path: terrain+"tree-oak.png", size: [48,72], transparent: true },
   "nature.tree-large": { path: terrain+"tree-oak-large.png", size: [144,168], transparent: true },
   "furniture.workbench": { path: terrain+"workbench.png", size: [37,24], transparent: true },
@@ -74,11 +77,12 @@ const ledge = (id,a,b,y,asset="terrain.timber",h=5) => ({id,kind:"platform",asse
 const decoration = (id,asset,x,y,w,h) => ({id,kind:"decoration",asset,x,y,w,h,collision:"none"});
 const door = (id,side,x,y) => ({id,kind:"decoration",asset:`building.door.${side}.0`,frames:[0,1,2,3].map(i=>`building.door.${side}.${i}`),x,y,w:9,h:25,collision:"none"});
 const portal = (id,asset,title,action,x,y) => ({id,kind:"portal",asset,title,action,x:x-10,y:y-18,w:20,h:18,collision:"none"});
+export const WEST_EXTENSION = 320;
 export const sekaiWorldDefinition = {
-  version: 1, id: "mountain-village", size: [960,380], viewport: [320,180], spawn: [830,346], floor: 346,
+  version: 1, id: "mountain-village", size: [960+WEST_EXTENSION,380], viewport: [320,180], spawn: [830+WEST_EXTENSION,346], floor: 346,
   background: { asset: "background.mountain", dayAsset: "background.mountain-day", parallax: [.5,.38] },
   atmosphere: { mist: "atmosphere.mist" },
-  vista: { id:"cottage-balcony", x:755, y:262, w:70, tolerance:5, zoom:.73, target:[650,220] },
+  vista: { id:"cottage-balcony", x:755+WEST_EXTENSION, y:262, w:70, tolerance:5, zoom:.73, target:[650+WEST_EXTENSION,220] },
   objects: [
     ledge("ground",0,190,346,"terrain.dirt-deep",34), ledge("pond",190,320,346,"terrain.pond",34), ledge("ground-east",320,960,346,"terrain.dirt-deep",34), ledge("central-low",445,505,310), ledge("central-left",384,437,277), ledge("cottage-approach",498,524,290),
     ledge("central-west",332,397,244), ledge("central-high",459,494,242), ledge("central-west-high",371,432,202), ledge("cottage-roof-left",535,558,202),
@@ -130,7 +134,14 @@ export const sekaiWorldDefinition = {
     portal("cottage-stash","portal.chest","STASH","chest",642,262),
     portal("git-workshop","portal.git","GIT","changes",722,262),
     portal("command-block","portal.command","COMMAND","command",800,346),
-  ]
+  ].map(o => o.id === "ground" ? { ...o, w: o.w+WEST_EXTENSION-130 }
+    : o.id === "pond" ? { ...o, x: o.x+WEST_EXTENSION-130, w: o.w*2 }
+    : o.id === "tree-west" || o.id === "tree-west-large" ? o : { ...o, x: o.x+WEST_EXTENSION }).concat([
+    decoration("fishing-shelter","building.fishing-shelter",296,302,76,44),
+    decoration("fishing-bench","furniture.fishing-bench",305,330,28,16),
+    decoration("fishing-lantern","terrain.lantern",356,315,8,18),
+    portal("fishing-barrel","portal.fishing-barrel","FISHING BARREL","chest",344,346),
+  ])
 };
 
 export function validateSekaiWorld(definition, catalog = sekaiAssetCatalog) {

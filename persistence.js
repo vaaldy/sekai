@@ -30,6 +30,7 @@ function enqueueDiskWrite(worldId, path, payload) {
 export function buildWorldStateSnapshot(view) {
   return {
     version: 1,
+    worldWidth: WORLD_W,
     x: Number.isFinite(view.x) ? view.x : undefined,
     y: Number.isFinite(view.y) ? view.y : undefined,
     vy: Number.isFinite(view.vy) ? view.vy : 0,
@@ -52,7 +53,11 @@ export function buildWorldStateSnapshot(view) {
 
 export function applyWorldStateSnapshot(view, data) {
   if (!data || data.version !== 1) return false;
-  if (Number.isFinite(data.x)) view.x = Math.max(8, Math.min(WORLD_W - 8, data.x));
+  const offset = WORLD_W === 1280 && (data.worldWidth === undefined || data.worldWidth === 960) ? 320 : 0;
+  if (Number.isFinite(data.x)) {
+    const x = offset && data.x >= 190 && data.x <= 320 ? 380 + (data.x - 190) * 2 : data.x + offset;
+    view.x = Math.max(8, Math.min(WORLD_W - 8, x));
+  }
   if (Number.isFinite(data.y)) view.y = Math.max(24, Math.min(WORLD_H, data.y));
   if (Number.isFinite(data.vy)) view.vy = data.vy;
   if (data.facing === -1 || data.facing === 1) view.facing = data.facing;
@@ -64,11 +69,11 @@ export function applyWorldStateSnapshot(view, data) {
   if (Number.isFinite(data.dayStart)) view.dayStart = data.dayStart;
   if (typeof data.fireplaceOn === "boolean") view.fireplaceOn = data.fireplaceOn;
   if (data.lastAgentTerminal !== undefined) view.lastAgentTerminal = data.lastAgentTerminal;
-  if (Array.isArray(data.creatures)) view.creatures = clone(data.creatures.filter(validCreature));
+  if (Array.isArray(data.creatures)) view.creatures = clone(data.creatures.filter(validCreature)).map(c => ({ ...c, x: c.x + offset, minX: c.minX + offset, maxX: c.maxX + offset }));
   if (Number.isInteger(data.nextCreatureId)) view.nextCreatureId = data.nextCreatureId;
   if (Number.isFinite(data.nextCreatureSpawn)) view.nextCreatureSpawn = data.nextCreatureSpawn;
   if (data.killedBirds && typeof data.killedBirds === "object") view.killedBirds = clone(data.killedBirds);
-  if (Array.isArray(data.agentNpcs)) view.agentNpcs = clone(data.agentNpcs.filter(validNpc));
+  if (Array.isArray(data.agentNpcs)) view.agentNpcs = clone(data.agentNpcs.filter(validNpc)).map(n => ({ ...n, x: n.x + offset }));
   view.camera = null;
   return true;
 }

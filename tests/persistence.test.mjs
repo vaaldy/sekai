@@ -36,7 +36,7 @@ const fsMod = makeMock("fs/promises", {
   },
 }, context);
 const creaturesMod = makeMock("./creatures.js", { CREATURE_KINDS: ["bunny", "frog", "chicken"] }, context);
-const worldMod = makeMock("./world.js", { WORLD_W: 960, WORLD_H: 380 }, context);
+const worldMod = makeMock("./world.js", { WORLD_W: 1280, WORLD_H: 380 }, context);
 
 const src = fs.readFileSync(new URL("../persistence.js", import.meta.url), "utf8");
 const mod = new vm.SourceTextModule(src, { context, identifier: "persistence.js" });
@@ -78,8 +78,20 @@ assert.equal(v2.agentNpcs.length, 1, "malformed NPC entry must be filtered");
 // 2. Negative controls: invalid version rejected, out-of-bounds clamped
 assert.equal(applyWorldStateSnapshot(v2, { version: 99, x: 100 }), false);
 assert.equal(applyWorldStateSnapshot(v2, { version: 1, x: 5000, y: -100 }), true);
-assert.equal(v2.x, 952);
+assert.equal(v2.x, 1272);
 assert.equal(v2.y, 24);
+
+const legacy = { version: 1, x: 830, y: 346, creatures: [{ id: 1, kind: "bunny", x: 120, y: 346, minX: 28, maxX: 515, floorY: 346 }], agentNpcs: [{ address: "t18", x: 712, y: 304 }] };
+const migrated = {};
+assert.equal(applyWorldStateSnapshot(migrated, legacy), true);
+assert.equal(migrated.x, 1150);
+assert.equal(migrated.creatures[0].x, 440);
+assert.equal(migrated.agentNpcs[0].x, 1032);
+const reloaded = {};
+assert.equal(applyWorldStateSnapshot(reloaded, buildWorldStateSnapshot(migrated)), true);
+assert.equal(reloaded.x, 1150, "expanded positions must not migrate twice");
+assert.equal(applyWorldStateSnapshot(reloaded, { version: 1, x: 255, y: 355 }), true);
+assert.equal(reloaded.x, 510, "legacy pond position scales with its width");
 
 // 3. Delayed disk read + save/close before read finishes must NOT destroy prior save
 sharedStore.clear();

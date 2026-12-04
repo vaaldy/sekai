@@ -3,6 +3,12 @@ import fs from 'node:fs';
 import { sekaiAssetCatalog, sekaiWorldDefinition, validateSekaiWorld } from '../world-data.js';
 
 assert.equal(validateSekaiWorld(sekaiWorldDefinition), sekaiWorldDefinition);
+const [ground, pond, groundEast] = ['ground','pond','ground-east'].map(id => sekaiWorldDefinition.objects.find(o=>o.id===id));
+assert.equal(sekaiWorldDefinition.size[0],1280);
+assert.equal(pond.w,260);
+assert.equal(ground.x+ground.w,pond.x);
+assert.equal(pond.x+pond.w,groundEast.x);
+assert.equal(groundEast.x+groundEast.w,sekaiWorldDefinition.size[0]);
 for (const asset of Object.values(sekaiAssetCatalog)) assert(fs.existsSync(new URL(`../${asset.path}`, import.meta.url)), asset.path);
 const bench = sekaiWorldDefinition.objects.find(o=>o.id==='workshop-bench');
 const git = sekaiWorldDefinition.objects.find(o=>o.id==='git-workshop');

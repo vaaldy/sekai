@@ -464,12 +464,12 @@ export const inventoryMethods = {
     };
 
     return div().id("sekai-stash-modal").absolute().left((W_px - modalW) / 2).top((H_px - modalH) / 2).w(modalW).h(modalH)
-      .bg("#26191b").border(2).border_color("#9c7154").p(10).flex().flex_col().gap(6).overflow_y_scrollbar()
+      .bg("#26191b").border(2).border_color("#9c7154").p(10).flex().flex_col().gap(6)
       .font_family("PxPlus IBM VGA 8x16").text_color("#f4ead8")
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .child(div().bg("#392725").px(8).py(4).flex().items_center().justify_between()
         .child(div().text_size(18).font_bold().text_color("#f5d27a").child(chest ? chest.label : "Traveler’s Pack"))
-        .child(div().id("stash-close").cursor_pointer().text_size(12).child("Esc · Close").on_click((_e,cx) => { cx.stop_propagation(); this.closeStashUI(); this.handle.focus(); cx.notify(); })))
+        .child(div().id("stash-close").cursor_pointer().text_size(12).child("Q / Esc · Close").on_click((_e,cx) => { cx.stop_propagation(); this.closeStashUI(); this.handle.focus(); cx.notify(); })))
       .child(div().text_size(13).text_color(held ? "#93d5c6" : (RARITY_COLOR[inspectedSpec?.rarity] ?? "#ceb098"))
         .child(held ? `In hand: ${label(held)}` : inspected ? label(inspected) : "Empty slot"))
       .child(div().flex().items_center().gap(6).child(heading("Gear"))

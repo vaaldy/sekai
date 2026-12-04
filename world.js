@@ -102,11 +102,10 @@ function find(node, id) {
 }
 
 export const world = {
-  near() {
-    const npc = this.nearAgentNpc?.() ?? null;
-    const portal = gates.find(g => Math.abs(g.x - this.x) <= 14 && Math.abs(g.y - this.y) <= 5) ?? null;
-    const chair = npc ? null : (this.nearChair?.() ?? null);
-    const candidates = [portal, npc, chair].filter(Boolean);
+  near(secondary = false) {
+    const portal = gates.find(g => (g.action === "fireplace") === secondary && Math.abs(g.x - this.x) <= 14 && Math.abs(g.y - this.y) <= 5) ?? null;
+    const other = secondary ? this.nearChair?.() : this.nearAgentNpc?.();
+    const candidates = [portal, other].filter(Boolean);
     if (!candidates.length) return null;
     return candidates.sort((a, b) => Math.abs((a.seatX ?? a.x) - this.x) - Math.abs((b.seatX ?? b.x) - this.x))[0];
   },
@@ -343,6 +342,7 @@ export const world = {
     };
     const sprite = (assetId, x, y, w, h) => clippedSprite(assetId, x-cameraX, y-cameraY, w, h);
     const near = this.near();
+    const nearSecondary = this.near(true);
     const now = Date.now();
     const sky = skyState(((now - (this.dayStart ?? now)) % DAY_MS) / DAY_MS);
     const skyBirds = computeSkyBirds(sky, now, bgWidth, this.killedBirds)
@@ -470,8 +470,8 @@ export const world = {
           const size = i % 3 === 0 ? 2 : 1;
           return scene(x,y,size,size).bg(i % 3 === 0 ? "#d9653d" : "#ffd18a").opacity(Math.sin(t * Math.PI) * 0.65);
         }))
-        .children(this.trail.map((p,i) => sprite(`character.hutao.dash.${this.facing < 0 ? "left" : "right"}.0`, p.x-10, p.y-30, 20, 30).opacity(0.45-i*0.1)))
-        .child(sprite(`character.hutao.${this.pose}.${this.facing < 0 ? "left" : "right"}.${Math.floor(this.pose === "idle" ? now / 300 : this.frame / 3) % sekaiFrames[this.pose]}`, this.x-10, this.y-30+(this.sittingChair ? 2 : 0), 20, 30))
+        .children(this.trail.map((p,i) => sprite(`character.hutao.dash.${this.facing < 0 ? "left" : "right"}.0`, p.x-9, p.y-27, 18, 27).opacity(0.45-i*0.1)))
+        .child(sprite(`character.hutao.${this.pose}.${this.facing < 0 ? "left" : "right"}.${Math.floor(this.pose === "idle" ? now / 300 : this.frame / 3) % sekaiFrames[this.pose]}`, this.x-9, this.y-27+(this.sittingChair ? 2 : 0), 18, 27))
         .when(this.swingTicks > 0, el => {
           const swingSide = (this.swingDir ?? this.facing) < 0 ? "left" : "right";
           const swingFrame = Math.min(3, Math.floor((8 - this.swingTicks) / 2));
@@ -496,11 +496,11 @@ export const world = {
         .child(place(hudLeft,3,viewW - hudLeft - 4,12).flex().items_center().justify_between().text_size(3.8*scale)
           .child(plaque(div().text_color("#f4ead8").child(current?.name ?? "Mountain")).id("workspace-menu").cursor_pointer()
             .on_click((_e, cx) => { this.activate({ action: "spaces" }, cx); }))
-          .child(plaque(div().text_color("#dfd2be").child("← → move  ↑ jump  X dash  E use  I bag  T time"))))
+          .child(plaque(div().text_color("#dfd2be").child("← → move  ↑ jump  X dash  E interact  F use  I bag  T time"))))
         .child(this.renderHotbarHUD(place, scale))
-        .when(Boolean(near || this.sittingChair || this.message), el => el.child(place(0,Math.round(viewH*0.78),viewW,14).flex().justify_center().items_center().text_size(3.8*scale)
+        .when(Boolean(near || nearSecondary || this.sittingChair || this.message), el => el.child(place(0,Math.round(viewH*0.78),viewW,14).flex().justify_center().items_center().text_size(3.8*scale)
           .child(plaque(div().font_bold().text_color("#fff0c2")
-            .child(near ? (near.agent ? `E · ${npcLabelFor(near.agent)} (${near.agent.status ?? "agent"})` : `E · ${near.title}`) : this.sittingChair ? "E / MOVE · STAND UP" : this.message)))))
+            .child([near ? (near.agent ? `E · ${npcLabelFor(near.agent)} (${near.agent.status ?? "agent"})` : `E · ${near.title}`) : "", this.sittingChair ? "F / MOVE · STAND UP" : nearSecondary ? `F · ${nearSecondary.title}` : ""].filter(Boolean).join("    ") || this.message)))))
         .when(Boolean(this.stashUI), el => el.child(this.renderStashModal(viewW*scale, viewH*scale)))
         .when(Boolean(this.choosingSpace), el => {
           const allSpaces = spaces();

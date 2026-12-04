@@ -51,7 +51,7 @@ export const sekaiAssetCatalog = {
 };
 export const sekaiFrames = { idle: 4, run: 4, jump: 2, fall: 2, dash: 2 };
 for (const [pose,count] of Object.entries(sekaiFrames)) for (const side of ["left","right"]) for (let frame=0;frame<count;frame++) {
-  for (const skin of ["default","hutao"]) sekaiAssetCatalog[`character.${skin}.${pose}.${side}.${frame}`] = { path: `assets/characters/${skin}/${pose}/${side}-${skin === "default" && pose === "idle" ? 0 : frame}.png`, size:skin === "default" ? [16,24] : [20,30], transparent:true };
+  for (const skin of ["default","hutao"]) sekaiAssetCatalog[`character.${skin}.${pose}.${side}.${frame}`] = { path: `assets/characters/${skin}/${pose}/${side}-${skin === "default" && pose === "idle" ? 0 : frame}.png`, size:skin === "default" ? [16,24] : [18,27], transparent:true };
 }
 
 for (const side of ["left","right"]) for (let frame=0;frame<4;frame++) {

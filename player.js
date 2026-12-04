@@ -68,14 +68,20 @@ export const player = {
     }
     if (e.key === "e" || e.key === "enter") {
       if (!e.is_held) {
-        if (this.sittingChair) { this.sittingChair = null; this.saveWorldState?.(Date.now()); cx.notify(); return; }
-        if (this.near()) this.activate(this.near(), cx);
-        else if (e.key === "e") this.trySwing(cx);
+        const target = this.near();
+        if (target) this.activate(target, cx);
       }
       return;
     }
     if (["f", "z", "j"].includes(e.key)) {
-      if (!e.is_held) this.trySwing(cx);
+      if (!e.is_held) {
+        if (e.key === "f") {
+          if (this.sittingChair) { this.sittingChair = null; this.saveWorldState?.(Date.now()); cx.notify(); return; }
+          const target = this.near(true);
+          if (target) { this.activate(target, cx); return; }
+        }
+        this.trySwing(cx);
+      }
       return;
     }
     if (this.sittingChair && ["left", "right", "a", "d", "up", "w", "space", "down", "s", "x", "shift"].includes(e.key)) {

@@ -1,5 +1,5 @@
 import { div, image } from "gpui-kit";
-import { setShared, shared, theme } from "herdr";
+import { setShared, shared } from "herdr";
 import { sekaiAssetPath } from "./world-data.js";
 
 export const HOTBAR_SIZE = 9;
@@ -425,30 +425,33 @@ export const inventoryMethods = {
     if (!this.stashUI) return null;
     if (!this.stash) this.loadStash();
     const ui = this.stashUI;
-    const t = theme();
     const chest = ui.chestId ? this.stash.chests[ui.chestId] : null;
     const modalW = Math.min(W_px - 16, 424);
-    const modalH = Math.min(H_px - 16, chest ? 395 : 293);
+    const modalH = Math.min(H_px - 16, chest ? 460 : 352);
+    const cell = Math.max(1, Math.min(38, Math.floor((modalW - 60) / 9)));
     const cursorRef = this.currentCursorRef();
     const inspected = cursorRef ? resolveRef(this.stash, cursorRef).get() : null;
     const inspectedSpec = inspected ? sekaiItemCatalog[inspected.itemId] : null;
 
+    const held = ui.grabbed ? resolveRef(this.stash, ui.grabbed).get() : null;
+    const label = slot => `${sekaiItemCatalog[slot.itemId].name}${slot.count > 1 ? ` ×${slot.count}` : ""}`;
+    const heading = text => div().font_bold().text_size(13).text_color("#e3bd89").child(text);
     const sameRef = (a, b) => Boolean(a && b && a.section === b.section && a.index === b.index && a.slot === b.slot && a.chestId === b.chestId);
 
     const renderCell = (id, slot, ref, hint = null) => {
       const isCursor = sameRef(cursorRef, ref);
       const isGrabbed = sameRef(ui.grabbed, ref);
       const spec = slot ? sekaiItemCatalog[slot.itemId] : null;
-      return div().id(id).relative().w(38).h(38).rounded(3)
-        .bg(isGrabbed ? "#4c3b63" : isCursor ? "#314670" : "#1a233b")
-        .border_1().border_color(isGrabbed ? "#f5d27a" : isCursor ? "#82c7ee" : "#3a4b6e")
+      return div().id(id).relative().w(cell).h(cell).flex_none()
+        .bg(isGrabbed ? "#20403e" : isCursor ? "#4a3228" : "#1e1417")
+        .border(2).border_color(isCursor ? "#f5d27a" : isGrabbed ? "#62b9b4" : "#5e4238")
         .cursor_pointer()
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .on_click((e, cx) => { cx.stop_propagation(); this.clickStashSlot(ref, Boolean(e.modifiers?.shift), cx); })
-        .when(Boolean(hint && !spec), el => el.flex().items_center().justify_center().text_size(9).text_color("#5e6f94").child(hint))
-        .when(Boolean(spec), el => el.child(div().absolute().left(7).top(7).w(24).h(24).overflow_hidden()
-          .child(div().absolute().left(-2).top(-2).w(28).h(28).child(image(sekaiAssetPath(spec.asset)).size_full()))))
-        .when(Boolean(slot && slot.count > 1), el => el.child(div().absolute().right(3).bottom(2).text_size(10).font_bold().text_color("#f8fafc").child(String(slot.count))));
+        .when(Boolean(hint && !spec), el => el.flex().items_center().justify_center().text_size(10).text_color("#ceb098").child(hint))
+        .when(Boolean(spec), el => el.child(div().absolute().left(cell * .16).top(cell * .16).w(cell * .64).h(cell * .64).overflow_hidden()
+          .child(div().absolute().left(-cell * .05).top(-cell * .05).w(cell * .74).h(cell * .74).child(image(sekaiAssetPath(spec.asset)).size_full()))))
+        .when(Boolean(slot && slot.count > 1), el => el.child(div().absolute().right(3).bottom(2).text_size(11).font_bold().text_color("#fff0cf").child(String(slot.count))));
     };
 
     const renderGrid = (section, slots, chestId = null) => {
@@ -461,25 +464,27 @@ export const inventoryMethods = {
     };
 
     return div().id("sekai-stash-modal").absolute().left((W_px - modalW) / 2).top((H_px - modalH) / 2).w(modalW).h(modalH)
-      .bg(t.popover ?? "#131b30").border_1().border_color("#7c9bc4").p(12).flex().flex_col().gap(8).text_color("#e8eaff")
+      .bg("#26191b").border(2).border_color("#9c7154").p(10).flex().flex_col().gap(6).overflow_y_scrollbar()
+      .font_family("PxPlus IBM VGA 8x16").text_color("#f4ead8")
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-      .child(div().text_size(13).font_bold().child(chest ? `STASH · ${chest.label.toUpperCase()}` : "INVENTORY & EQUIPMENT"))
-      .child(div().text_size(11).text_color("#9aa8c7").child("TAB PANE · ENTER MOVE · SHIFT+ENTER QUICK · F EQUIP · E/Q CLOSE"))
-      .child(div().flex().items_center().justify_between()
-        .child(div().flex().items_center().gap(6)
-          .child(div().text_size(11).text_color("#9aa8c7").child("EQUIP"))
-          .children(EQUIPMENT_SLOTS.map(slotName =>
-            renderCell(`stash-equip-${slotName}`, this.stash.equipment[slotName], { section: "equipment", slot: slotName }, slotName.slice(0, 3).toUpperCase()))))
-        .child(div().text_size(12).text_color(inspectedSpec ? (RARITY_COLOR[inspectedSpec.rarity] ?? "#dceaff") : "#7c8aa8")
-          .child(inspectedSpec ? `${inspectedSpec.name}${inspected.count > 1 ? ` ×${inspected.count}` : ""}${inspectedSpec.slot ? ` [${inspectedSpec.slot}]` : ""}` : (ui.grabbed ? "Select target slot…" : "Empty slot"))))
+      .child(div().bg("#392725").px(8).py(4).flex().items_center().justify_between()
+        .child(div().text_size(18).font_bold().text_color("#f5d27a").child(chest ? chest.label : "Traveler’s Pack"))
+        .child(div().id("stash-close").cursor_pointer().text_size(12).child("Esc · Close").on_click((_e,cx) => { cx.stop_propagation(); this.closeStashUI(); this.handle.focus(); cx.notify(); })))
+      .child(div().text_size(13).text_color(held ? "#93d5c6" : (RARITY_COLOR[inspectedSpec?.rarity] ?? "#ceb098"))
+        .child(held ? `In hand: ${label(held)}` : inspected ? label(inspected) : "Empty slot"))
+      .child(div().flex().items_center().gap(6).child(heading("Gear"))
+        .children(EQUIPMENT_SLOTS.map(slotName => renderCell(`stash-equip-${slotName}`, this.stash.equipment[slotName], { section: "equipment", slot: slotName }, slotName))))
       .when(Boolean(chest), el => el.child(div().flex().flex_col().gap(3)
-        .child(div().text_size(11).text_color("#f5d27a").child(`CHEST (${chest.slots.filter(Boolean).length}/${chest.size})`))
+        .child(heading(`Chest · ${chest.slots.filter(Boolean).length}/${chest.size} slots`))
         .child(renderGrid("chest", chest.slots, chest.id))))
       .child(div().flex().flex_col().gap(3)
-        .child(div().text_size(11).text_color("#9aa8c7").child("BACKPACK"))
+        .child(heading("Pack"))
         .child(renderGrid("backpack", this.stash.backpack)))
       .child(div().flex().flex_col().gap(3)
-        .child(div().text_size(11).text_color("#9aa8c7").child("HOTBAR (1–9)"))
-        .child(renderGrid("hotbar", this.stash.hotbar)));
+        .child(heading("Hotbar · 1–9"))
+        .child(renderGrid("hotbar", this.stash.hotbar)))
+      .child(div().border_t_1().border_color("#5e4238").pt(4).text_size(12).text_color("#e3cbb3")
+        .child(div().child(`Arrows: choose slot   Tab: next section   Enter: ${held ? "place or swap" : "pick up"}`))
+        .child(div().child("Shift+Enter: quick move   F: equip or remove")));
   },
 };

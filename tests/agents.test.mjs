@@ -36,6 +36,27 @@ await run(()=>native,fs.readFileSync('identity.js','utf8'),methods=>{
  assert.equal(focusCount,1);assert.equal(view.keys.size,0);
  return true;
 },{spaces:()=>twoSpaces});
+const commands=[], transfers=[];
+const destinations=[{id:'a',active:true,tabs:[{id:'ta'}]},{id:'b',tabs:[{id:'tb'}]}];
+await run(()=>native,fs.readFileSync('identity.js','utf8'),methods=>{
+ const view={...methods};
+ view.selectWorkspace(destinations[1]);
+ view.finishWorkspaceTrip({space:'a'});
+ assert.equal(commands.length,1); // Wait for Herdr, not the source's still-selected pane.
+ destinations[0].active=false; destinations[1].active=true;
+ view.finishWorkspaceTrip({space:'b'});view.finishWorkspaceTrip({space:'b'});
+ assert.deepEqual(commands.map(([cmd])=>cmd),['space.select','pane.focus']);
+ assert.equal(commands[1][1].pane,'pb');assert.equal(transfers[0].tab,'tb');
+ let focused=false;
+ const destination={...methods,worldId:'b',pane:'pb',tabId:'tb',wasActive:true,handle:{focus(){focused=true;},is_focused:()=>focused},consumePortal:()=>false};
+ destination.syncFocus({notify(){}});assert.equal(focused,true);
+ view.selectWorkspace();view.finishWorkspaceTrip({space:'b'});
+ destinations[1].active=false;destinations.push({id:'c',active:true,tabs:[]});
+ view.finishWorkspaceTrip({space:'c'});assert.equal(commands.at(-1)[0],'tab.new');assert.equal(commands.at(-1)[1].props.worldId,'c');
+ view.isLayout=true;view.selectWorkspace(destinations[0]);view.finishWorkspaceTrip({space:'c'});
+ assert.equal(commands.at(-1)[0],'space.select');
+ return true;
+},{spaces:()=>destinations,panes:()=>[{mod:'sekai',pane:'pa',tab:'ta'},{mod:'sekai',pane:'pb',tab:'tb'}],focused:()=>({space:'b',tab:'tb',pane:'pb'}),run:(...cmd)=>commands.push(cmd),shared:key=>key==='sekai.focusRequest'?transfers[0]:null,setShared:(key,request)=>{if(key==='sekai.focusRequest')transfers.push(request);}});
 if(process.argv[2]==='negative') {
  let rejected=false;try{await check(source.replace('if (typeof herdrAgents === "function")','if (true)'));}catch(e){rejected=true;console.log('known broken unguarded native agents export rejected:',String(e));}assert(rejected);
 }else {await check(source);console.log('native API and corrupted export fallback, remote identity, world/status exclusion and order passed');}

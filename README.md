@@ -20,7 +20,7 @@ The cottage contains four functional destinations:
 
 | Destination | Action |
 | --- | --- |
-| Workspaces | Open the configured Herdr navigation menu. |
+| Workspaces | Open Sekai’s workspace picker at the gate or by clicking the workspace name. Use ↑/↓ and Enter, 1–9, or click a row. N creates a workspace; Esc stays here. In tab mode Sekai reuses the destination’s Sekai pane, or opens one if needed. |
 | Agents | Choose a live agent in the current workspace. |
 | Git | Review changes in the last selected agent's repository. |
 | Files | Toggle Herdr's native Files panel. |
@@ -79,7 +79,8 @@ The base game and agent picker are contained in this repository. The complete wo
 
 - `sekai-bridge`: routes the optional global Ctrl-E shortcut to the correct Sekai instance, including from embedded terminals.
 - `sekai-changes`: adapts Herdr's native Changes mod to an explicit terminal address.
-- `tab-prefix`: the configured workspace navigation menu and its focus-return integration.
+
+The workspace picker is built into Sekai. It does not open `tab-prefix` or change the global Ctrl-Space shortcut.
 
 The prototype currently depends on these separately installed mods for their respective shortcuts and panels. If they are absent, the full demonstration workflow is not available. Do not overwrite an existing Herdr key configuration simply to install the base game.
 

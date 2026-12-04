@@ -4,7 +4,7 @@
 
 - Native Herdr mod tab with a pixel-art platformer, directional movement, double dash and replaceable character sprites.
 - Files gate toggles Herdr's native side panel. Git uses the ordinary Changes panel before selecting an agent; afterward the gate opens the `sekai-changes` companion dialog scoped to the world's last embedded terminal address. It resolves the live model-pane cwd and machine, reuses Herdr worktree discovery and Git UI, and reports unavailable targets rather than falling back to a different repository. Live GUI/remote verification is pending.
-- Workspace gate opens the existing Ctrl-Space navigation menu.
+- The Workspaces gate and workspace-name plaque open Sekai’s inline picker, independent of Ctrl-Space. In tab mode the source view waits for the destination space before routing keyboard focus to its Sekai pane.
 - Ctrl-Space → Escape now returns keyboard focus to the same Sekai pane (user confirmed live). This workaround requires the companion dotfiles-macos `tab-prefix` mod to publish `sekai.focusRequest` with the target pane, tab, unique ID and one-second expiry. Tab-selection and other-overlay focus restoration remain upstream limitations.
 - Agent gate opens a local agent picker. Select an agent to open its original live terminal in a native Herdr floating dialog layout, without selecting its source tab. Herdr's dialog path requests terminal focus automatically; live focus restoration remains to be verified.
 

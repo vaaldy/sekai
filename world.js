@@ -131,12 +131,8 @@ export const world = {
       return;
     }
     if (gate.action === "spaces") {
-      if (this.isLayout) {
-        this.choosingSpace = !this.choosingSpace;
-        this.spaceIndex = 0;
-      } else {
-        openOverlay({ mod: "tab-prefix", kind: "dialog", width: 320, props: { mode: "workspace" } });
-      }
+      this.choosingSpace = true;
+      this.spaceIndex = Math.max(0, spaces().findIndex(s => s.active));
     } else if (gate.action === "tabs") {
       this.choosingAgent = !this.choosingAgent; this.agentIndex = 0;
     } else if (gate.action === "chest") {
@@ -170,13 +166,13 @@ export const world = {
     if (["escape", "q", "e", "enter", "up", "down", "w", "s", "n"].includes(e.key) || /^[1-9]$/.test(e.key)) {
       cx.stop_propagation();
       if (e.key === "escape" || e.key === "q") this.choosingSpace = false;
-      else if (e.key === "n" && !e.is_held) { this.choosingSpace = false; run("space.new"); }
+      else if (e.key === "n" && !e.is_held) this.selectWorkspace();
       else if (/^[1-9]$/.test(e.key) && !e.is_held) {
         const s = list[Number(e.key) - 1];
-        if (s) { this.choosingSpace = false; run("space.select", { id: s.id }); }
+        if (s) this.selectWorkspace(s);
       } else if (["e", "enter"].includes(e.key) && !e.is_held && list.length) {
         const s = list[Math.min(this.spaceIndex ?? 0, list.length - 1)];
-        if (s) { this.choosingSpace = false; run("space.select", { id: s.id }); }
+        if (s) this.selectWorkspace(s);
       } else if (["up", "w", "down", "s"].includes(e.key) && list.length) {
         this.spaceIndex = ((this.spaceIndex ?? 0) + list.length + (["up", "w"].includes(e.key) ? -1 : 1)) % list.length;
       }
@@ -490,7 +486,8 @@ export const world = {
         .when(sky.night > 0.02, el => el.child(place(0,0,viewW,viewH).bg("#0f1838").opacity(sky.night * 0.16)))
         .when(sky.twilight > 0.02, el => el.child(place(0,0,viewW,viewH).bg("#ff8b4a").opacity(sky.twilight * 0.09)))
         .child(place(hudLeft,3,viewW - hudLeft - 4,12).flex().items_center().justify_between().text_size(3.8*scale)
-          .child(plaque(div().text_color("#f4ead8").child(current?.name ?? "Mountain")))
+          .child(plaque(div().text_color("#f4ead8").child(current?.name ?? "Mountain")).id("workspace-menu").cursor_pointer()
+            .on_click((_e, cx) => { this.activate({ action: "spaces" }, cx); }))
           .child(plaque(div().text_color("#dfd2be").child("← → move  ↑ jump  X dash  E use  I bag  T time"))))
         .child(this.renderHotbarHUD(place, scale))
         .when(Boolean(near || this.sittingChair || this.message), el => el.child(place(0,Math.round(viewH*0.78),viewW,14).flex().justify_center().items_center().text_size(3.8*scale)
@@ -502,16 +499,17 @@ export const world = {
           const sw = Math.min(viewW * scale, 380);
           const sh = Math.min(viewH * scale, 1.25 * (96 + Math.min(Math.max(allSpaces.length, 1) * 36, 144)));
           return el.child(div().absolute().left((viewW*scale-sw)/2).top((viewH*scale-sh)/2).w(sw).h(sh)
-            .bg("#17223d").border_1().border_color("#8cabc9").p(12).flex().flex_col().gap(6).text_size(13).text_color("#e8eaff")
+            .bg("#26191b").border(2).border_color("#9c7154").p(12).flex().flex_col().gap(6).text_size(13).text_color("#f4ead8")
             .font_family("PxPlus IBM VGA 8x16")
-            .child("WORKSPACES   1–9 OPEN · ↑ ↓ / E · N NEW · ESC BACK")
+            .child(div().font_bold().text_color("#f5d27a").child("WORKSPACES"))
+            .child("↑ ↓ SELECT   E / ENTER OPEN   1–9 QUICK OPEN")
             .child(div().flex_1().min_h(0).overflow_y_scrollbar().children(allSpaces.map((s, i) =>
               div().id(`space-${s.id}`).px(8).py(6)
-                .bg(i === Math.min(this.spaceIndex ?? 0, allSpaces.length - 1) ? "#50638b" : "#293655").cursor_pointer()
-                .on_click((_e, cx) => { this.choosingSpace = false; run("space.select", { id: s.id }); cx.notify(); })
+                .bg(i === Math.min(this.spaceIndex ?? 0, allSpaces.length - 1) ? "#644637" : "#352627").border_1().border_color(i === this.spaceIndex ? "#f5d27a" : "#5e4238").cursor_pointer()
+                .on_click((_e, cx) => { this.selectWorkspace(s); cx.notify(); })
                 .child(`${i < 9 ? `${i+1}  ` : ""}${s.name || s.id}${s.active ? " (active)" : ""}`))))
             .child(div().flex().justify_between()
-              .child(div().id("new-space").cursor_pointer().on_click((_e, cx) => { this.choosingSpace = false; run("space.new"); cx.notify(); }).child("N · NEW SPACE"))
+              .child(div().id("new-space").cursor_pointer().on_click((_e, cx) => { this.selectWorkspace(); cx.notify(); }).child("N · NEW SPACE"))
               .child(div().id("close-spaces").cursor_pointer().on_click((_e, cx) => { this.choosingSpace = false; cx.notify(); }).child("ESC · BACK"))));
         })
         .when(this.choosingAgent, el => el.child(this.renderPicker(div().absolute().left((viewW*scale-pickerWidth)/2).top((viewH*scale-pickerHeight)/2).w(pickerWidth).h(pickerHeight), list))));

@@ -1,7 +1,31 @@
-import { closeOverlay, focused, panes, setShared, shared, spaces, window } from "herdr";
+import { closeOverlay, focused, panes, run, setShared, shared, spaces, window } from "herdr";
 
 
 export const identity = {
+  selectWorkspace(space) {
+    this.choosingSpace = false;
+    if (!this.isLayout) {
+      this.workspaceTrip = { target: space?.id, previous: space ? null : spaces().map(s => s.id), expires: Date.now() + 5000 };
+    }
+    if (space) run("space.select", { id: space.id });
+    else run("space.new");
+  },
+
+  finishWorkspaceTrip(selection) {
+    const trip = this.workspaceTrip;
+    if (!trip) return;
+    if (Date.now() > trip.expires) { this.workspaceTrip = null; return; }
+    const space = spaces().find(s => s.active);
+    if (!space || selection?.space !== space.id || (trip.target ? space.id !== trip.target : trip.previous.includes(space.id))) return;
+    this.workspaceTrip = null;
+    const candidates = panes().filter(p => p.mod === "sekai" && space.tabs.some(t => t.id === p.tab));
+    const target = candidates.find(p => p.pane === selection.pane) ?? candidates[0];
+    if (target) {
+      setShared("sekai.focusRequest", { id: `${Date.now()}-${Math.random()}`, worldId: space.id, pane: target.pane, tab: target.tab, expires: Date.now() + 2000 });
+      run("pane.focus", { pane: target.pane });
+    } else run("tab.new", { name: "Sekai", space: space.id, mod: "sekai", props: { worldId: space.id } });
+  },
+
   bindIdentity(selection, ownsInput = false) {
     const all = spaces();
     if (this.isLayout) {
@@ -42,6 +66,7 @@ export const identity = {
 
   syncFocus(cx) {
     const selection = focused();
+    this.finishWorkspaceTrip(selection);
     this.bindIdentity(selection);
     const active = this.isLayout
       ? Boolean(this.worldId && window()?.visible !== false)

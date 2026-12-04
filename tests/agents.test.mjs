@@ -19,6 +19,20 @@ async function check(s){
  assert.deepEqual(fallback.map(a=>a.address),['t1','remote/t2']);
  assert.equal(fallback[0].pane_name,'Alpha');assert.equal(fallback[1].tab_name,'One');assert.equal(fallback[1].status,'idle');
 }
+const notices=new Map(), closed=[];
+await run(()=>native,source,methods=>{
+ const cx={stop_propagation(){},notify(){}};
+ const origin={instanceId:'world',worldId:'w',pane:'p1',tab:'t',fromSession:'npc'};
+ const world={...methods,...origin,tabId:'t',choosingAgent:true,activate(g){assert.equal(g.action,'spaces');this.choosingSpace=true;}};
+ world.pickerKey({key:'tab',modifiers:{control:true}},cx);assert.ok(world.choosingAgent);
+ world.pickerKey({key:'tab'},cx);assert.equal(world.choosingAgent,false);assert.ok(world.choosingSpace);
+ world.choosingSpace=false;world.terminalDialog={id:'terminal',session:'npc'};
+ const dialog={...methods,worldId:'w',picker:{origin}};
+ dialog.pickerKey({key:'tab'},cx);dialog.close();
+ assert.ok(world.consumePortal({space:'w',pane:'p1',tab:'t'},cx));
+ assert.deepEqual(closed,['picker','terminal']);assert.ok(world.choosingSpace);assert.equal(world.terminalDialog,null);
+ return true;
+},{props:()=>({overlay:'picker'}),closeOverlay:id=>closed.push(id),shared:k=>notices.get(k),setShared:(k,v)=>notices.set(k,v)});
 const twoSpaces = [{id:'w',tabs:[]},{id:'foreign',active:true,tabs:[{id:'other',name:'Sekai Command'}]}];
 await run(()=>native,source,methods=>{
  assert.equal(methods.findCommandAgent.call({worldId:'w'}),null);

@@ -49,6 +49,7 @@ An agent's terminal address also determines the Git repository. After closing an
 | X / Shift | Directional dash, twice before landing |
 | E | Interact near an object |
 | Ctrl-E | Open the Sekai agent picker |
+| Ctrl-E, then Tab | Open the workspace selector (release Ctrl before pressing Tab) |
 | 1–9 | Select an agent in the picker |
 | Up / Down, then E or Enter | Navigate and select in the picker |
 | G | Open Git from the picker |

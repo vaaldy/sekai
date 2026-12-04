@@ -89,7 +89,7 @@ export const agentMethods = {
     }
     const agent = request.action === "open" ? this.localAgents().find(a => a.address === request.terminal) : null;
     if (request.action === "git" && changes) return false;
-    if (request.action !== "return" && request.action !== "git" && !agent) return false;
+    if (!["return", "git", "spaces"].includes(request.action) && !agent) return false;
     if (request.action === "git" && !this.lastAgentTerminal) return false;
     if (current) {
       closeOverlay(current.id);
@@ -100,6 +100,7 @@ export const agentMethods = {
     if (agent) this.openAgent(agent, cx);
     else if (request.action === "git") { this.openChanges(); cx.notify(); }
     else {
+      if (request.action === "spaces") this.activate({ action: "spaces" }, cx);
       // Let the host finish closing the terminal before the world claims focus.
       this.focusAttempts = 3;
       cx.notify();
@@ -174,11 +175,11 @@ export const agentMethods = {
   pickerKey(e, cx) {
     if (e.modifiers?.control || e.modifiers?.alt || e.modifiers?.platform) return;
     const list = this.localAgents();
-    if (["escape", "q", "g", "e", "enter", "up", "down", "w", "s"].includes(e.key) || /^[1-9]$/.test(e.key)) {
+    if (["escape", "q", "g", "tab", "e", "enter", "up", "down", "w", "s"].includes(e.key) || /^[1-9]$/.test(e.key)) {
       cx.stop_propagation();
-      if (e.key === "g" && !e.is_held) {
-        if (this.picker) { this.pickerAction = { action: "git" }; closeOverlay(props().overlay); }
-        else { this.choosingAgent = false; this.activate({ action: "changes" }, cx); }
+      if ((e.key === "g" || e.key === "tab") && !e.is_held) {
+        if (this.picker) { this.pickerAction = { action: e.key === "tab" ? "spaces" : "git" }; closeOverlay(props().overlay); }
+        else { this.choosingAgent = false; this.activate({ action: e.key === "tab" ? "spaces" : "changes" }, cx); }
       } else if (e.key === "escape" || (e.key === "q" && !this.picker)) {
         if (this.picker) closeOverlay(props().overlay);
         else this.choosingAgent = false;
@@ -201,6 +202,7 @@ export const agentMethods = {
         .on_click((_e,cx) => this.chooseAgent(agent,cx)).child(`${i < 9 ? `${i+1}  ` : ""}${agent.tab_name} / ${agent.pane_name || agent.app || agent.title} · ${agent.status}`))))
       .when(!list.length, el => el.child("No agents in this workspace"))
       .child(div().flex().justify_between()
+        .child(div().id("open-workspaces").cursor_pointer().on_click((_e,cx) => this.pickerKey({ key: "tab" }, cx)).child("TAB · SPACES"))
         .child(div().id("open-git").cursor_pointer().on_click((_e,cx) => this.pickerKey({ key: "g" }, cx)).child("G · GIT"))
         .child(div().id("return-world").cursor_pointer().on_click((_e,cx) => this.pickerKey({ key: "q" }, cx)).child("Q · RETURN TO WORLD")));
   }

@@ -462,8 +462,16 @@ export const world = {
           return [[-1, -1], [1, -1], [-1.3, 0.2], [1.3, 0.2], [0, -1.5]].map(([ox, oy]) =>
             scene(p.x + ox * (2 + t * 8) - 1.5, p.y + oy * (2 + t * 8) - t * 5 - 1.5, 3, 3).bg("#fff6e8").opacity(fade));
         }))
-        .children(this.trail.map((p,i) => sprite(`character.default.dash.${this.facing < 0 ? "left" : "right"}.0`, p.x-8, p.y-24, 16, 24).opacity(0.45-i*0.1)))
-        .child(sprite(`character.default.${this.pose}.${this.facing < 0 ? "left" : "right"}.${Math.floor(this.frame/3)%sekaiFrames[this.pose]}`, this.x-8, this.y-24+(this.sittingChair ? 2 : 0), 16, 24))
+        .child(sprite("atmosphere.warm-glow", this.x-20, this.y-34, 40, 40).opacity(0.25))
+        .children(Array.from({ length: 7 }, (_, i) => {
+          const t = (now / 1400 + i / 7) % 1;
+          const x = this.x + Math.sin(i * 2.4 + t * 4) * (8 + t * 5);
+          const y = this.y - 3 - t * 27;
+          const size = i % 3 === 0 ? 2 : 1;
+          return scene(x,y,size,size).bg(i % 3 === 0 ? "#d9653d" : "#ffd18a").opacity(Math.sin(t * Math.PI) * 0.65);
+        }))
+        .children(this.trail.map((p,i) => sprite(`character.hutao.dash.${this.facing < 0 ? "left" : "right"}.0`, p.x-10, p.y-30, 20, 30).opacity(0.45-i*0.1)))
+        .child(sprite(`character.hutao.${this.pose}.${this.facing < 0 ? "left" : "right"}.${Math.floor(this.pose === "idle" ? now / 300 : this.frame / 3) % sekaiFrames[this.pose]}`, this.x-10, this.y-30+(this.sittingChair ? 2 : 0), 20, 30))
         .when(this.swingTicks > 0, el => {
           const swingSide = (this.swingDir ?? this.facing) < 0 ? "left" : "right";
           const swingFrame = Math.min(3, Math.floor((8 - this.swingTicks) / 2));

@@ -105,15 +105,24 @@ export const player = {
     if (!this.stash) this.loadStash?.();
     const active = this.stash?.hotbar?.[this.stash.activeHotbar]?.itemId;
     const eq = this.stash?.equipment;
-    const kind = active === "gear.summit-blade" ? "swing"
+    const kind = active === "gear.hutao-spear" ? "spear"
+      : active === "gear.summit-blade" ? "swing"
       : active === "gear.mason-pick" ? "pick"
+      : eq?.weapon?.itemId === "gear.hutao-spear" ? "spear"
       : eq?.weapon?.itemId === "gear.summit-blade" ? "swing"
       : eq?.tool?.itemId === "gear.mason-pick" ? "pick" : null;
     if (!kind) return;
-    this.swingKind = kind;
+    const now = Date.now();
+    if (kind === "spear") {
+      this.spearCombo = now - (this.lastSpearAt ?? -Infinity) <= 900 ? (this.spearCombo ?? 0) % 3 + 1 : 1;
+      this.lastSpearAt = now;
+      this.swingKind = this.spearCombo === 1 ? "spear" : `spear-${this.spearCombo}`;
+    } else {
+      this.lastSpearAt = undefined;
+      this.swingKind = kind;
+    }
     this.swingTicks = 8;
     this.swingDir = this.facing;
-    const now = Date.now();
     this.hitCreatures?.(this.swingDir, this.x, this.y, now);
     this.hitBirds?.(this.swingDir, this.x, this.y, now);
     if (!this.running) { this.running = true; this.tick(cx); }

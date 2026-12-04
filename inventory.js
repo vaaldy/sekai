@@ -9,6 +9,7 @@ export const EQUIPMENT_SLOTS = ["weapon", "tool", "cloak", "charm"];
 
 export const sekaiItemCatalog = {
   "gear.summit-blade":  { name: "Summit Blade",    kind: "equipment", slot: "weapon", maxStack: 1,  asset: "item.blade",   rarity: "rare" },
+  "gear.hutao-spear": { name: "Hu Tao's Spear", kind: "equipment", slot: "weapon", maxStack: 1, asset: "item.spear", rarity: "epic" },
   "gear.mason-pick":    { name: "Mason Pickaxe",   kind: "equipment", slot: "tool",   maxStack: 1,  asset: "item.pickaxe", rarity: "uncommon" },
   "gear.wind-cloak":    { name: "Wind Cloak",      kind: "equipment", slot: "cloak",  maxStack: 1,  asset: "item.cloak",   rarity: "rare" },
   "gear.feather-charm": { name: "Gale Feather",    kind: "equipment", slot: "charm",  maxStack: 1,  asset: "item.feather", rarity: "epic" },

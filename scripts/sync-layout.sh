@@ -16,6 +16,7 @@ node tests/npcs.test.mjs
 node --experimental-vm-modules tests/agents.test.mjs
 node --experimental-vm-modules tests/inventory.test.mjs
 node --experimental-vm-modules tests/persistence.test.mjs
+node --experimental-vm-modules tests/fishing.test.mjs
 herdr-app check "$ROOT"
 herdr-app check "$ROOT/mods/sekai-toast"
 

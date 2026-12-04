@@ -492,6 +492,7 @@ export const world = {
           const t = Math.max(0, Math.min(1, (now - p.startedAt) / p.duration));
           return scene(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size).bg(p.color).opacity(Math.max(0, 1 - t * 0.85));
         }))
+        .children(this.renderFishingWorld?.(scene, now) ?? [])
         .when(sky.night > 0.02, el => el.child(place(0,0,viewW,viewH).bg("#0f1838").opacity(sky.night * 0.16)))
         .when(sky.twilight > 0.02, el => el.child(place(0,0,viewW,viewH).bg("#ff8b4a").opacity(sky.twilight * 0.09)))
         .child(place(hudLeft,3,viewW - hudLeft - 4,12).flex().items_center().justify_between().text_size(3.8*scale)
@@ -502,6 +503,8 @@ export const world = {
         .when(Boolean(near || nearSecondary || this.sittingChair || this.message), el => el.child(place(0,Math.round(viewH*0.78),viewW,14).flex().justify_center().items_center().text_size(3.8*scale)
           .child(plaque(div().font_bold().text_color("#fff0c2")
             .child([near ? (near.agent ? `E · ${npcLabelFor(near.agent)} (${near.agent.status ?? "agent"})` : `E · ${near.title}`) : "", this.sittingChair ? "F / MOVE · STAND UP" : nearSecondary ? `F · ${nearSecondary.title}` : ""].filter(Boolean).join("    ") || this.message)))))
+        .children(this.renderFishingReward?.(sprite, now, scene, unit) ?? [])
+        .when(Boolean(this.fishing), el => el.child(this.renderFishingHUD(scene, unit, now)))
         .when(Boolean(this.stashUI), el => el.child(this.renderStashModal(viewW*scale, viewH*scale)))
         .when(Boolean(this.choosingSpace), el => {
           const allSpaces = spaces();

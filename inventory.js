@@ -1,6 +1,6 @@
 import { div, image } from "gpui-kit";
 import { setShared, shared } from "herdr";
-import { sekaiAssetPath } from "./world-data.js";
+import { sekaiAssetPath, FISH_SPECIES } from "./world-data.js";
 
 export const HOTBAR_SIZE = 9;
 export const BACKPACK_SIZE = 18;
@@ -11,6 +11,7 @@ export const sekaiItemCatalog = {
   "gear.summit-blade":  { name: "Summit Blade",    kind: "equipment", slot: "weapon", maxStack: 1,  asset: "item.blade",   rarity: "rare" },
   "gear.hutao-spear": { name: "Hu Tao's Spear", kind: "equipment", slot: "weapon", maxStack: 1, asset: "item.spear", rarity: "epic" },
   "gear.mason-pick":    { name: "Mason Pickaxe",   kind: "equipment", slot: "tool",   maxStack: 1,  asset: "item.pickaxe", rarity: "uncommon" },
+  "gear.fishing-rod": { name: "Bamboo Fishing Rod", kind: "equipment", slot: "tool", maxStack: 1, asset: "item.fishing-rod", rarity: "common" },
   "gear.wind-cloak":    { name: "Wind Cloak",      kind: "equipment", slot: "cloak",  maxStack: 1,  asset: "item.cloak",   rarity: "rare" },
   "gear.feather-charm": { name: "Gale Feather",    kind: "equipment", slot: "charm",  maxStack: 1,  asset: "item.feather", rarity: "epic" },
   "gear.ember-lantern": { name: "Ember Lantern",   kind: "equipment", slot: "charm",  maxStack: 1,  asset: "item.lantern", rarity: "uncommon" },
@@ -19,6 +20,8 @@ export const sekaiItemCatalog = {
   "food.star-berry":    { name: "Starlight Berry", kind: "consumable",slot: null,     maxStack: 20, asset: "item.berry",   rarity: "uncommon" },
   "food.chocolate-raisin": { name: "Chocolate Raisin", kind: "consumable", slot: null, maxStack: 20, asset: "item.chocolate-raisin", rarity: "common" },
 };
+
+for (const fish of FISH_SPECIES) sekaiItemCatalog[`fish.${fish.id}`] = { name: fish.name, kind: "material", slot: null, maxStack: 20, asset: `item.fish.${fish.id}`, rarity: fish.rarity };
 
 const RARITY_COLOR = { common: "#dceaff", uncommon: "#67e0d4", rare: "#82c7ee", epic: "#f5d27a" };
 
@@ -98,7 +101,7 @@ export function validateStashState(state, catalog = sekaiItemCatalog) {
 
   if (!state.chests || typeof state.chests !== "object") fail("chests");
   for (const [id, chest] of Object.entries(state.chests)) {
-    if (!chest || chest.id !== id || !Number.isInteger(chest.size) || chest.size < 1 || chest.size > 54) fail(`chest ${id}`);
+    if (!chest || chest.id !== id || !Number.isInteger(chest.size) || chest.size < 1 || chest.size > 54 || (chest.starterRod !== undefined && typeof chest.starterRod !== "boolean")) fail(`chest ${id}`);
     checkArray(chest.slots, chest.size, `chests.${id}`);
   }
   return state;
@@ -239,9 +242,17 @@ export function toggleEquipSlot(state, fromRef, catalog = sekaiItemCatalog) {
 }
 
 export function ensureChest(state, chestId, label = "Storage Chest", size = DEFAULT_CHEST_SIZE) {
-  if (state.chests[chestId]) return state;
+  const existing = state.chests[chestId];
+  if (existing && (chestId !== "fishing-barrel" || existing.starterRod || !existing.slots.includes(null))) return state;
   const next = cloneData(state);
-  next.chests[chestId] = { id: chestId, label, size, slots: emptySlots(size) };
+  const chest = next.chests[chestId] ??= { id: chestId, label, size, slots: emptySlots(size) };
+  if (chestId === "fishing-barrel" && !chest.starterRod) {
+    const slot = chest.slots.indexOf(null);
+    if (slot >= 0) {
+      chest.slots[slot] = { itemId: "gear.fishing-rod", count: 1 };
+      chest.starterRod = true;
+    }
+  }
   return validateStashState(next);
 }
 
@@ -268,6 +279,18 @@ export const inventoryMethods = {
     this.stash = validateStashState(next);
     setShared(this.stashKey(), this.stash);
     this.saveWorldState?.(Date.now(), true);
+  },
+
+  receiveFish(fishId) {
+    if (!this.stash) this.loadStash();
+    const itemId = `fish.${fishId}`;
+    if (!sekaiItemCatalog[itemId]) return false;
+    const next = cloneData(this.stash);
+    const fish = { itemId, count: 1 };
+    const remaining = insertIntoArray(next.backpack, fish);
+    if (remaining && insertIntoArray(next.hotbar, { ...fish, count: remaining })) return false;
+    this.saveStash(next);
+    return true;
   },
 
   openStashUI(chestId = null, label = "Cottage Stash") {

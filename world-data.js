@@ -1,5 +1,19 @@
 // Versioned creative inventory and world data. Coordinates and asset sizes are logical pixels.
 const terrain = "assets/terrain/";
+export const FISH_SPECIES = [
+  { id:"river-carp", name:"River Carp", rarity:"common", weight:18, waves:2, speed:0.8, band:0.30 },
+  { id:"silver-perch", name:"Silver Perch", rarity:"common", weight:17, waves:2, speed:1.0, band:0.29 },
+  { id:"mud-loach", name:"Mud Loach", rarity:"common", weight:14, waves:3, speed:0.9, band:0.28 },
+  { id:"speckled-trout", name:"Speckled Trout", rarity:"uncommon", weight:12, waves:2, speed:1.3, band:0.25 },
+  { id:"golden-koi", name:"Golden Koi", rarity:"uncommon", weight:10, waves:3, speed:1.1, band:0.25 },
+  { id:"pond-catfish", name:"Pond Catfish", rarity:"uncommon", weight:9, waves:3, speed:1.4, band:0.24 },
+  { id:"jade-dace", name:"Jade Dace", rarity:"uncommon", weight:7, waves:2, speed:1.6, band:0.23 },
+  { id:"ember-koi", name:"Ember Koi", rarity:"rare", weight:5, waves:3, speed:1.7, band:0.22 },
+  { id:"moonfin", name:"Moonfin", rarity:"rare", weight:4, waves:3, speed:1.8, band:0.21 },
+  { id:"crystal-eel", name:"Crystal Eel", rarity:"rare", weight:3, waves:3, speed:2.0, band:0.20 },
+  { id:"phantom-fish", name:"Phantom Fish", rarity:"epic", weight:1.5, waves:3, speed:2.2, band:0.19 },
+  { id:"celestial-koi", name:"Celestial Koi", rarity:"epic", weight:0.8, waves:3, speed:2.4, band:0.18 },
+];
 export const sekaiAssetCatalog = {
   "background.mountain": { path: "assets/mountain-wide.png", size: [640,250], transparent: false },
   "background.mountain-day": { path: "assets/mountain-wide-day.png", size: [640,250], transparent: false },
@@ -43,6 +57,7 @@ export const sekaiAssetCatalog = {
   "portal.chest": { path: terrain+"storage-chest.png", size: [20,18], transparent: true },
   "item.blade": { path: terrain+"item-blade.png", size: [12,12], transparent: true },
   "item.spear": { path: terrain+"item-spear.png", size: [12,12], transparent: true },
+  "item.fishing-rod": { path: terrain+"item-fishing-rod.png", size: [12,12], transparent: true },
   "item.lantern": { path: terrain+"item-lantern.png", size: [12,12], transparent: true },
   "item.feather": { path: terrain+"item-feather.png", size: [12,12], transparent: true },
   "item.cloak": { path: terrain+"item-cloak.png", size: [12,12], transparent: true },
@@ -52,6 +67,7 @@ export const sekaiAssetCatalog = {
   "item.berry": { path: terrain+"item-berry.png", size: [12,12], transparent: true },
   "item.chocolate-raisin": { path: terrain+"item-chocolate-raisin.png", size: [12,12], transparent: true },
 };
+for (const fish of FISH_SPECIES) sekaiAssetCatalog[`item.fish.${fish.id}`] = { path: `${terrain}fish-${fish.id}.png`, size:[12,12], transparent:true };
 export const sekaiFrames = { idle: 4, run: 4, jump: 2, fall: 2, dash: 2 };
 for (const [pose,count] of Object.entries(sekaiFrames)) for (const side of ["left","right"]) for (let frame=0;frame<count;frame++) {
   for (const skin of ["default","hutao"]) sekaiAssetCatalog[`character.${skin}.${pose}.${side}.${frame}`] = { path: `assets/characters/${skin}/${pose}/${side}-${skin === "default" && pose === "idle" ? 0 : frame}.png`, size:skin === "default" ? [16,24] : [18,27], transparent:true };

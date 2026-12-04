@@ -62,6 +62,8 @@ export const identity = {
           this.closeWorldDialogs();
           this.lastAgentTerminal = null;
           this.pendingCommandCenter = 0;
+          this.fishing = null;
+          this.fishReward = null;
           this.choosingAgent = this.choosingSpace = false;
           this.keys.clear();
           this.shiftHeld = false;
@@ -83,6 +85,9 @@ export const identity = {
     this.tabId = own.tab;
     this.worldId = all.find(s => s.tabs.some(t => t.id === own.tab))?.id ?? this.worldId;
     if (this.worldId !== prevWorld) {
+      this.fishing = null;
+      this.fishReward = null;
+      this.keys?.delete("f");
       if (this.loadStash) this.loadStash();
       if (this.loadWorldState) this.loadWorldState();
     }

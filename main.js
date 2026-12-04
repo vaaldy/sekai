@@ -9,6 +9,7 @@ import { inventoryMethods } from "./inventory.js";
 import { creatureMethods } from "./creatures.js";
 import { npcMethods } from "./npcs.js";
 import { persistenceMethods } from "./persistence.js";
+import { fishingMethods } from "./fishing.js";
 
 export default class Sekai extends View {
   init(_props, cx) {
@@ -56,6 +57,7 @@ export default class Sekai extends View {
         this.updateWaterParticles?.(now);
         this.updateCreatures(now);
         this.updateAgentNpcs(now);
+        this.updateFishing(now);
         this.saveWorldState?.(now);
         cx.notify();
       }
@@ -93,4 +95,4 @@ export default class Sekai extends View {
 }
 
 const { close, ...agentInteractions } = agentMethods;
-Object.assign(Sekai.prototype, world, player, identity, agentInteractions, inventoryMethods, creatureMethods, npcMethods, persistenceMethods);
+Object.assign(Sekai.prototype, world, player, identity, agentInteractions, inventoryMethods, creatureMethods, npcMethods, persistenceMethods, fishingMethods);

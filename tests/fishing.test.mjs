@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const context = vm.createContext({});
+const make = (name, exports) => new vm.SyntheticModule(Object.keys(exports), function () {
+  for (const [key, value] of Object.entries(exports)) this.setExport(key, value);
+}, { context, identifier: name });
+const data = new vm.SourceTextModule(fs.readFileSync("world-data.js", "utf8"), { context });
+const pond = { x:400, x2:620, y:347 };
+const gpui = make("gpui-kit", { div() {} });
+const world = make("./world.js", { POND:pond });
+const fishing = new vm.SourceTextModule(fs.readFileSync("fishing.js", "utf8"), { context });
+fishing.linkRequests(fishing.moduleRequests.map(r => r.specifier === "gpui-kit" ? gpui : r.specifier === "./world-data.js" ? data : world));
+fishing.instantiate(); await fishing.evaluate();
+const { createCast, advanceCast, tensionBand, chooseFish, fishingMethods, FISHING_RANGE } = fishing.namespace;
+assert.equal(data.namespace.FISH_SPECIES.length, 12);
+assert.equal(chooseFish(() => 0).id, "river-carp");
+assert.equal(chooseFish(() => 0.999).id, "celestial-koi");
+const cast = createCast(450, 1000, () => 0);
+assert.equal(cast.firstWaveAt - 1000, 3750);
+assert.equal(cast.biteAt - cast.firstWaveAt, 1350);
+assert.equal(advanceCast(cast, cast.biteAt - 1, 80, false), null);
+assert.equal(cast.phase, "wait");
+assert.equal(advanceCast(cast, cast.biteAt, 100, false), null);
+assert.equal(cast.phase, "bite");
+assert.equal(advanceCast(cast, cast.biteUntil + 1, 100, false), "escaped");
+const range = createCast(450, 1000, () => 0.999);
+assert(range.firstWaveAt - 1000 > 44000 && range.firstWaveAt - 1000 <= 45000);
+assert(range.fakeWaves.length > 0);
+assert.equal(advanceCast(range, range.fakeWaves[0] + 675, 50, false), null);
+assert.equal(range.phase, "wait", "fake waves must never trigger a bite");
+assert.equal(range.biteAt - range.firstWaveAt, 2025);
+assert.equal(advanceCast(range, range.firstWaveAt, FISHING_RANGE, false), null);
+assert.equal(advanceCast(range, range.firstWaveAt, FISHING_RANGE + 1, false), "too-far");
+const approach = createCast(450, 1000, () => 0);
+const renderHost = { ...fishingMethods, fishing: approach, x:390, y:346 };
+const scene = (x,y,w,h) => ({ x,y,w,h,bg(){return this;},opacity(){return this;} });
+const before = renderHost.renderFishingWorld(scene, approach.firstWaveAt+674).at(-1);
+const after = renderHost.renderFishingWorld(scene, approach.firstWaveAt+676).at(-1);
+assert(after.x < before.x, "real bubble approach continues instead of restarting at the wave boundary");
+for (const rng of [() => 0, () => 0.999]) {
+  const c = createCast(450, 0, rng); c.phase = "reel"; c.hookedAt = c.lastTick = c.biteAt;
+  let result = null;
+  for (let now = c.biteAt + 150; now < c.biteAt + 20000 && !result; now += 150) {
+    const band = tensionBand(c, now); result = advanceCast(c, now, 50, c.tension < (band.lower + band.upper) / 2);
+  }
+  assert.equal(result, "caught", `${c.fish.name} must be catchable`);
+}
+const strain = createCast(450, 0, () => 0); strain.phase = "reel"; strain.hookedAt = strain.lastTick = 0;
+let result;
+for (let now=150; now<5000 && !result; now+=150) result=advanceCast(strain, now, 50, true);
+assert.equal(result,"escaped");
+const host = { ...fishingMethods, worldId:"w", x:390, y:346, facing:1, keys:new Set(), handle:{is_focused:()=>true}, stash:{hotbar:[{itemId:"gear.fishing-rod"}],activeHotbar:0,equipment:{}}, receiveFish(){this.catches=(this.catches??0)+1;return true;} };
+const cx={notify(){}};
+assert.equal(host.fishingUse(cx),true);
+assert.equal(host.fishing.x,438);
+host.x=480; host.updateFishing(Date.now()); assert.equal(host.fishing.x,438,"walking does not move the bobber or cancel");
+host.x=800; host.updateFishing(Date.now());assert.equal(host.fishing,null);
+host.x=390;host.fishingUse(cx);host.fishingUse(cx);assert.equal(host.fishing,null,"early hook cancels");
+host.fishingUse(cx);host.fishing.biteAt=Date.now()-1;host.fishing.biteUntil=Date.now()+500;host.fishingUse(cx);assert.equal(host.fishing.phase,"reel");assert.equal(host.keys.has("f"),true);
+host.fishing.progress=1;host.updateFishing(Date.now());host.updateFishing(Date.now());assert.equal(host.catches,1,"catch awarded exactly once");
+const reward = host.fishReward; assert.ok(reward);
+assert.equal(host.fishingUse(cx),true);
+assert.equal(host.fishing,null,"new cast blocked while reward is visible");
+assert.match(host.message,/Caught /);
+const draw = (asset,x,y,w,h) => ({ asset,x,y,w,h,opacity(){return this;} });
+const start = host.renderFishingReward(draw,reward.startedAt)[0];
+const raised = host.renderFishingReward(draw,reward.startedAt+700)[0];
+assert.equal(start.asset,`item.fish.${reward.id}`);
+assert(raised.y < start.y && raised.x > start.x);
+const paused = host.renderFishingReward(draw,reward.startedAt+1200)[0];
+assert.equal(paused.y,raised.y,"fish pauses after rising");
+host.updateFishing(reward.startedAt+2400);assert.equal(host.fishReward,null);
+host.fishingUse(cx);host.worldId="other";host.updateFishing(Date.now());assert.equal(host.fishing,null,"cast does not cross workspaces");
+console.log("fishing: 12 species, bubbles, bite timing, range, reel tension, catch and workspace isolation passed");

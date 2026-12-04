@@ -48,7 +48,7 @@ An agent's terminal address also determines the Git repository. After closing an
 | Down / S | Drop through one-way platforms |
 | X / Shift | Directional dash, twice before landing |
 | E | Interact with NPCs, stash and portals |
-| F | Use a background object (fireplace or chair), or the held tool |
+| F | Use a background object (fireplace or chair), or the held tool; cast, hook and hold/release to reel when fishing |
 | Ctrl-E | Open the Sekai agent picker |
 | Ctrl-E, then Tab | Open the workspace selector (release Ctrl before pressing Tab) |
 | 1–9 | Select an agent in the picker |

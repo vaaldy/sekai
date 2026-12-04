@@ -76,9 +76,11 @@ export const player = {
     if (["f", "z", "j"].includes(e.key)) {
       if (!e.is_held) {
         if (e.key === "f") {
+          if (this.fishing && this.fishingUse(cx)) return;
           if (this.sittingChair) { this.sittingChair = null; this.saveWorldState?.(Date.now()); cx.notify(); return; }
           const target = this.near(true);
           if (target) { this.activate(target, cx); return; }
+          if (this.fishingUse?.(cx)) return;
         }
         this.trySwing(cx);
       }
@@ -201,6 +203,7 @@ export const player = {
     this.updateWaterParticles?.(now);
     this.updateCreatures?.(now);
     this.updateAgentNpcs?.(now);
+    this.updateFishing?.(now);
     this.saveWorldState?.(now);
     cx.notify();
     if (this.ground && !dx && !this.dashTicks && !this.trail.length && this.pose === "idle" && !movingCamera && !movingDoors && !(this.swingTicks > 0) && !(this.creaturePuffs?.length > 0) && !(this.waterParticles?.length > 0)) this.running = false;

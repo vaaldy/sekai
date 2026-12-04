@@ -28,7 +28,7 @@ await inv.evaluate();
 
 const {
   HOTBAR_SIZE, BACKPACK_SIZE, EQUIPMENT_SLOTS, sekaiItemCatalog,
-  createInitialStashState, validateStashState, moveOrSwapSlots, quickTransferSlot, toggleEquipSlot, inventoryMethods,
+  createInitialStashState, validateStashState, moveOrSwapSlots, quickTransferSlot, toggleEquipSlot, inventoryMethods, ensureChest,
 } = inv.namespace;
 
 const catalog = worldData.namespace.sekaiAssetCatalog;
@@ -37,6 +37,27 @@ for (const spec of Object.values(sekaiItemCatalog)) {
 }
 
 let state = createInitialStashState(["cottage-stash"]);
+const barrelState = ensureChest(state, "fishing-barrel", "FISHING BARREL");
+assert.equal(barrelState.chests["fishing-barrel"].slots[0].itemId, "gear.fishing-rod");
+assert.equal(JSON.stringify(barrelState.chests["cottage-stash"]), JSON.stringify(state.chests["cottage-stash"]));
+assert.equal(ensureChest(barrelState, "fishing-barrel"), barrelState);
+const taken = moveOrSwapSlots(barrelState, { section: "chest", chestId: "fishing-barrel", index: 0 }, { section: "equipment", slot: "tool" });
+assert.equal(taken.equipment.tool.itemId, "gear.fishing-rod");
+assert.equal(ensureChest(taken, "fishing-barrel"), taken, "rod must not respawn after taking it");
+const legacyBarrel = structuredClone(barrelState);
+delete legacyBarrel.chests["fishing-barrel"].starterRod;
+legacyBarrel.chests["fishing-barrel"].slots[0] = null;
+assert.equal(ensureChest(legacyBarrel, "fishing-barrel").chests["fishing-barrel"].slots[0].itemId, "gear.fishing-rod");
+const fishingHost = { worldId: "catch-test", ...inventoryMethods, stash: createInitialStashState() };
+assert(fishingHost.receiveFish("river-carp"));
+assert(fishingHost.receiveFish("river-carp"));
+assert.equal(fishingHost.stash.backpack.find(s => s?.itemId === "fish.river-carp").count, 2);
+const restoredCatch = { worldId: "catch-test", ...inventoryMethods }; restoredCatch.loadStash();
+assert.equal(restoredCatch.stash.backpack.find(s => s?.itemId === "fish.river-carp").count, 2);
+for (const slots of [fishingHost.stash.backpack, fishingHost.stash.hotbar]) slots.fill({ itemId: "mat.timber", count: 99 });
+const fullPack = JSON.stringify(fishingHost.stash);
+assert.equal(fishingHost.receiveFish("moonfin"), false);
+assert.equal(JSON.stringify(fishingHost.stash), fullPack);
 assert.equal(validateStashState(state), state);
 assert.equal(state.hotbar.length, HOTBAR_SIZE);
 assert.equal(state.backpack.length, BACKPACK_SIZE);

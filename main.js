@@ -60,7 +60,12 @@ export default class Sekai extends View {
       }
     });
     cx.spawn(async cx => {
-      while (true) if (await nextCommand() === "focus" && !this.terminalDialog && !this.changesDialog && (this.isLayout || (this.pane && focused()?.pane === this.pane))) { this.handle.focus(); cx.notify(); }
+      while (true) {
+        if (await nextCommand() !== "focus" || this.terminalDialog || this.changesDialog) continue;
+        const selection = focused();
+        this.bindIdentity(selection, true);
+        if (this.isLayout || (this.pane && selection?.pane === this.pane)) { this.handle.focus(); cx.notify(); }
+      }
     });
   }
 

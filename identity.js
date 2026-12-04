@@ -8,8 +8,19 @@ export const identity = {
       const activeSpace = all.find(s => s.active)?.id ?? selection?.space ?? this.worldId;
       if (!activeSpace) return;
       const prevWorld = this.worldId;
-      this.worldId = activeSpace;
-      if (this.worldId !== prevWorld) {
+      if (activeSpace !== prevWorld) {
+        if (prevWorld) {
+          this.saveWorldState(Date.now(), true);
+          this.closeWorldDialogs();
+          this.lastAgentTerminal = null;
+          this.pendingCommandCenter = 0;
+          this.choosingAgent = this.choosingSpace = false;
+          this.keys.clear();
+          this.shiftHeld = false;
+          this.initAgentNpcs();
+        }
+        this.wasActive = false;
+        this.worldId = activeSpace;
         if (this.loadStash) this.loadStash();
         if (this.loadWorldState) this.loadWorldState();
       }
@@ -68,7 +79,7 @@ export const identity = {
     }
     if (this.consumePortal(selection, cx)) { this.wasActive = false; return; }
     const request = shared("sekai.focusRequest");
-    if (active && request && (this.isLayout ? request.isLayout : request.pane === this.pane && request.tab === selection.tab) && (!request.instanceId || request.instanceId === this.instanceId) && request.expires >= Date.now() && request.id !== this.lastFocusRequest) {
+    if (active && request && (this.isLayout ? request.isLayout && request.worldId === this.worldId : request.pane === this.pane && request.tab === selection.tab) && (!request.instanceId || request.instanceId === this.instanceId) && request.expires >= Date.now() && request.id !== this.lastFocusRequest) {
       this.lastFocusRequest = request.id;
       if (request.overlaySession === this.terminalDialog?.session) this.terminalDialog = null;
       if (request.changesSession === this.changesDialog?.session) this.changesDialog = null;

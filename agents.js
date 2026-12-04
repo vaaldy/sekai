@@ -7,16 +7,11 @@ const COMMAND_TASK = "Read skills/sekai-world-builder/SKILL.md and stand by as t
 
 export const agentMethods = {
   findCommandAgent() {
-    const allSpaces = spaces();
-    const space = this.worldId ?? focused()?.space ?? allSpaces.find(s => s.active)?.id;
-    const ordered = [allSpaces.find(s => s.id === space), ...allSpaces.filter(s => s.id !== space)].filter(Boolean);
-    const allPanes = panes();
-    for (const s of ordered) {
-      for (const tab of s.tabs ?? []) {
-        if (tab.name !== COMMAND_TAB) continue;
-        const p = allPanes.find(entry => entry.tab === tab.id && entry.terminal);
-        if (p) return { address: p.terminal, pane: p.pane, space: s.id, tab: tab.id, tab_name: tab.name, pane_name: p.name || COMMAND_TAB, status: p.status, app: p.app, program: p.program, title: p.title || COMMAND_TAB };
-      }
+    const space = spaces().find(s => s.id === this.worldId);
+    for (const tab of space?.tabs ?? []) {
+      if (tab.name !== COMMAND_TAB) continue;
+      const p = panes().find(entry => entry.tab === tab.id && entry.terminal);
+      if (p) return { address: p.terminal, pane: p.pane, space: space.id, tab: tab.id, tab_name: tab.name, pane_name: p.name || COMMAND_TAB, status: p.status, app: p.app, program: p.program, title: p.title || COMMAND_TAB };
     }
     return null;
   },
@@ -52,7 +47,8 @@ export const agentMethods = {
   },
 
   localAgents() {
-    const space = this.worldId ?? focused()?.space ?? spaces().find(s => s.active)?.id;
+    const space = this.worldId;
+    if (!space) return [];
     if (typeof herdrAgents === "function") return herdrAgents().filter(agent => agent.space === space && agent.address);
     // Recover when Herdr's agents export is not callable using the same model panes with a status.
     const world = spaces().find(s => s.id === space);
@@ -66,7 +62,7 @@ export const agentMethods = {
   openPickerDialog() {
     const origin = { instanceId: this.instanceId, isLayout: Boolean(this.isLayout), pane: this.pane, tab: this.tabId, worldId: this.worldId, fromSession: this.terminalDialog?.session ?? null, ...(this.changesDialog ? { fromChangesSession: this.changesDialog.session } : {}) };
     const count = this.localAgents().length;
-    openOverlay({ mod: "sekai", kind: "dialog", width: 400, height: 1.25 * (96 + Math.min(Math.max(count, 1) * 36, 144)), props: { role: "agent-picker", origin } });
+    this.agentPickerId = openOverlay({ mod: "sekai", kind: "dialog", width: 400, height: 1.25 * (96 + Math.min(Math.max(count, 1) * 36, 144)), props: { role: "agent-picker", origin } });
   },
 
   consumePortal(selection, cx) {
@@ -143,14 +139,18 @@ export const agentMethods = {
     cx.notify();
   },
 
-  close() {
-    if (this.isLayout) {
-      for (const [dialog, key] of [[this.terminalDialog, "sekai.terminalOverlay"], [this.changesDialog, "sekai.changesOverlay"]]) {
-        if (!dialog) continue;
-        if (shared(key)?.session === dialog.session) setShared(key, null);
-        closeOverlay(dialog.id);
-      }
+  closeWorldDialogs() {
+    for (const [dialog, key] of [[this.terminalDialog, "sekai.terminalOverlay"], [this.changesDialog, "sekai.changesOverlay"]]) {
+      if (!dialog) continue;
+      if (shared(key)?.session === dialog.session) setShared(key, null);
+      closeOverlay(dialog.id);
     }
+    if (this.agentPickerId) closeOverlay(this.agentPickerId);
+    this.agentPickerId = this.terminalDialog = this.changesDialog = null;
+  },
+
+  close() {
+    if (this.isLayout) this.closeWorldDialogs();
     const action = this.pickerAction ?? (this.picker?.origin.isLayout && !this.picker.origin.fromSession && !this.picker.origin.fromChangesSession ? { action: "return" } : null);
     if (this.picker && action) {
       setShared("sekai.portalRequest", { ...this.picker.origin, ...action, id: `${Date.now()}-${Math.random()}`, expires: Date.now() + 2000 });

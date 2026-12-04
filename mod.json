@@ -1,5 +1,5 @@
 {
-  "version": "0.1.6",
+  "version": "0.1.7",
   "place": "none",
   "focusable": true,
   "palette": [{ "title": "Open Sekai", "command": "tab.new", "args": { "name": "Sekai", "mod": "sekai" } }]

@@ -16,6 +16,7 @@ export default class Sekai extends View {
     if (this.title) return;
     this.picker = props()?.role === "agent-picker" ? props() : null;
     this.handle = cx.focus_handle();
+    cx.bind_keys([{ keystroke: "tab", context: "SekaiAgentPicker", action: "sekai_picker_workspaces" }]);
     if (this.picker) {
       this.worldId = this.picker.origin.worldId;
       this.agentIndex = 0;
@@ -69,15 +70,20 @@ export default class Sekai extends View {
     });
   }
 
+  pickerFocusRoot(root) {
+    return root.key_context("SekaiAgentPicker").on_action("sekai_picker_workspaces", (_e, cx) => this.pickerKey({ key: "tab" }, cx));
+  }
+
   render(cx) {
-    if (this.picker) return this.renderPicker(div().id("sekai-agent-picker").size_full().track_focus(this.handle).on_key_down((e,cx) => this.pickerKey(e,cx)), this.localAgents());
+    if (this.picker) return this.renderPicker(this.pickerFocusRoot(div().id("sekai-agent-picker").size_full().track_focus(this.handle).on_key_down((e,cx) => this.pickerKey(e,cx))), this.localAgents());
     if (this.title) return div().size_full().flex().items_center().justify_between().px(10).bg("#252e47")
       .font_family("PxPlus IBM VGA 8x16").text_color("#e8eaff").text_size(14)
       .child(`AGENT / ${this.title.label ?? "Terminal"}`)
       .child(div().id("close-terminal").px(12).cursor_pointer().bg("#4a3557").on_mouse_down("left", (_e,cx) => cx.stop_propagation())
         .on_click((_e,cx) => { cx.stop_propagation(); closeOverlay(props().overlay); }).child("× CLOSE"));
     if (!checking()) this.observeFocus(cx);
-    return this.renderWorld();
+    const root = this.renderWorld();
+    return this.choosingAgent ? this.pickerFocusRoot(root) : root;
   }
 
   close() {

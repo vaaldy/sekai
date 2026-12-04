@@ -41,6 +41,13 @@ const destinations=[{id:'a',active:true,tabs:[{id:'ta'}]},{id:'b',tabs:[{id:'tb'
 await run(()=>native,fs.readFileSync('identity.js','utf8'),methods=>{
  const tasks=[];const cx={timer:{after(ms,callback){assert.equal(ms,0);tasks.push(callback);}},notify(){}};
  const view={...methods,syncFocus(){this.finishWorkspaceTrip({space:destinations.find(s=>s.active).id});}};
+ for (const isLayout of [false,true]) {
+   let focused=false;
+   const current={...methods,isLayout,choosingSpace:true,workspaceTrip:{target:'old'},handle:{focus(){focused=true;}}};
+   current.selectWorkspace(cx,destinations[0]);
+   assert.ok(focused);assert.equal(current.choosingSpace,false);assert.equal(current.workspaceTrip,null);
+   assert.equal(commands.length,0);assert.equal(tasks.length,0);
+ }
  view.selectWorkspace(cx,destinations[1]);
  tasks.shift()(cx);
  assert.equal(commands.length,1); // Wait for Herdr, not the source's still-selected pane.
@@ -52,7 +59,10 @@ await run(()=>native,fs.readFileSync('identity.js','utf8'),methods=>{
  const destination={...methods,worldId:'b',pane:'pb',tabId:'tb',wasActive:true,handle:{focus(){focused=true;},is_focused:()=>focused},consumePortal:()=>false};
  destination.syncFocus({notify(){}});assert.equal(focused,true);
  destinations[1].tabs.push({id:'pin'});
- view.selectWorkspace(cx,destinations[1]);view.finishWorkspaceTrip({space:'b',pane:'pb'});
+ destinations[1].active=false;destinations[0].active=true;
+ view.selectWorkspace(cx,destinations[1]);
+ destinations[1].active=true;destinations[0].active=false;
+ view.finishWorkspaceTrip({space:'b',pane:'pb'});
  assert.equal(commands.at(-1)[1].pane,'pinned');
  view.selectWorkspace(cx);view.finishWorkspaceTrip({space:'b'});
  destinations[1].active=false;destinations.push({id:'c',active:true,tabs:[]});

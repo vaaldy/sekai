@@ -21,6 +21,11 @@ export const identity = {
 
   selectWorkspace(cx, space) {
     this.choosingSpace = false;
+    if (space?.active) {
+      this.workspaceTrip = null;
+      this.handle.focus();
+      return;
+    }
     if (!this.isLayout) {
       this.workspaceTrip = { target: space?.id, previous: space ? null : spaces().map(s => s.id), expires: Date.now() + 5000 };
     }

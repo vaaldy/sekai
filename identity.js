@@ -18,8 +18,9 @@ export const identity = {
     const space = spaces().find(s => s.active);
     if (!space || selection?.space !== space.id || (trip.target ? space.id !== trip.target : trip.previous.includes(space.id))) return;
     this.workspaceTrip = null;
-    const candidates = panes().filter(p => p.mod === "sekai" && space.tabs.some(t => t.id === p.tab));
-    const target = candidates.find(p => p.pane === selection.pane) ?? candidates[0];
+    const local = panes().filter(p => space.tabs.some(t => t.id === p.tab));
+    const candidates = local.filter(p => p.mod === "sekai");
+    const target = local.find(p => /^sekai-pin-v\d+-\d+-\d+$/.test(p.mod)) ?? candidates.find(p => p.pane === selection.pane) ?? candidates[0];
     if (target) {
       setShared("sekai.focusRequest", { id: `${Date.now()}-${Math.random()}`, worldId: space.id, pane: target.pane, tab: target.tab, expires: Date.now() + 2000 });
       run("pane.focus", { pane: target.pane });
